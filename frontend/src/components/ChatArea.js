@@ -1,0 +1,151 @@
+import React, { useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Bot, User, Sparkles } from 'lucide-react';
+import MessageInput from './MessageInput';
+import { t } from '../translations';
+
+const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, language }) => {
+  const bottomRef = useRef(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isTyping]);
+
+  const getModelDisplayName = (modelKey) => {
+    switch (modelKey) {
+      case 'gemini': return 'Gemini AI';
+      case 'groq': return 'Ø Groq AI';
+      case 'cohere': return 'Cohere AI';
+      case 'openrouter-free': return 'OpenRouter (Free)';
+      case 'openrouter-gpt3.5': return 'OpenRouter (GPT-3.5)';
+      case 'openrouter-nemotron': return 'OpenRouter (Nemotron)';
+      case 'openrouter-trinity': return 'OpenRouter (Trinity)';
+      default: return 'AI Assistant';
+    }
+  };
+
+  if (messages.length === 0) {
+    return (
+      <div className="empty-state-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', paddingBottom: '10vh' }}>
+        <h2 className="gemini-greeting" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <img src="/assets/platform-logo.png" alt="Logo" style={{ width: 28, height: 28, borderRadius: '4px' }} />
+          {t('Hi', language)} {user?.name ? user.name.split(' ')[0] : 'User'}
+        </h2>
+        <h1 className="gemini-title" style={{ fontSize: '36px', marginBottom: '32px' }}>{t('Where should we start?', language)}</h1>
+        <div className="embedded-input-wrapper" style={{ width: '100%', maxWidth: '800px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <MessageInput onSend={onHintClick} disabled={isTyping} language={language} selectedModels={selectedModels} />
+          {selectedModels && selectedModels.length === 0 && (
+            <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '13px', marginTop: '12px' }}>
+               Please select at least one AI model from the sidebar to begin.
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="chat-area">
+      {messages.map((msg, index) => (
+        <div key={index} className={`message-wrapper ${msg.role === 'ai-group' ? 'ai' : msg.role}`}>
+          <div className="message-content" style={msg.role === 'ai-group' ? { maxWidth: '100%' } : {}}>
+            <div className={`avatar ${msg.role === 'ai-group' ? 'ai' : msg.role} ${msg.model || ''}`} style={{ background: 'transparent' }}>
+              {msg.role === 'user' ? <User size={18} color="#fff" /> : 
+               msg.role === 'ai-group' ? <Sparkles size={18} color="var(--accent-color)" /> :
+               msg.model === 'gemini' ? <img src="/assets/gemini-logo.png" alt="Gemini" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
+               msg.model === 'groq' ? <img src="/assets/groq-logo.png" alt="Groq" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
+               msg.model === 'cohere' ? <img src="/assets/cohere-logo.png" alt="Cohere" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
+               msg.model && msg.model.startsWith('openrouter') ? <img src="/assets/openrouter-logo.png" alt="OpenRouter" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'contain' }} /> :
+               <div style={{ width: 30, height: 30, borderRadius: '4px', background: '#10a37f', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Bot size={18} color="#fff" /></div>
+              }
+            </div>
+            <div className="message-body" style={msg.role === 'ai-group' ? { width: '100%' } : {}}>
+              {msg.role === 'user' ? (
+                <div style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</div>
+              ) : msg.role === 'ai-group' ? (
+                <>
+                  <div className="ai-responses-grid" style={{ paddingBottom: '8px' }}>
+                    {Object.entries(msg.responses || {}).map(([modelKey, content]) => (
+                      <div key={modelKey} className="ai-response-column">
+                        <div className="model-header" style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+                           {modelKey === 'gemini' ? <img src="/assets/gemini-logo.png" alt="Gemini" style={{ width: 24, height: 24, borderRadius: '6px', objectFit: 'cover' }} /> :
+                            modelKey === 'groq' ? <img src="/assets/groq-logo.png" alt="Groq" style={{ width: 24, height: 24, borderRadius: '6px', objectFit: 'cover' }} /> :
+                            modelKey === 'cohere' ? <img src="/assets/cohere-logo.png" alt="Cohere" style={{ width: 24, height: 24, borderRadius: '6px', objectFit: 'cover' }} /> :
+                            modelKey && modelKey.startsWith('openrouter') ? <img src="/assets/openrouter-logo.png" alt="OpenRouter" style={{ width: 24, height: 24, borderRadius: '6px', objectFit: 'contain' }} /> :
+                            <div style={{ width: 24, height: 24, borderRadius: '6px', background: '#10a37f', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Bot size={14} color="#fff" /></div>
+                           }
+                           {getModelDisplayName(modelKey)}
+                        </div>
+                        <div className="model-content" style={{ fontSize: '14px', lineHeight: '1.6' }}>
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {content}
+                          </ReactMarkdown>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {msg.metrics && Object.keys(msg.metrics).length > 0 && (
+                    <div className="evaluation-table-container" style={{ marginTop: '32px', background: 'var(--bg-secondary)', borderRadius: '12px', padding: '24px', border: '1px solid var(--border-color)', width: '100%', overflowX: 'auto' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                        <span style={{ fontSize: '20px' }}>📊</span> Evaluation Table
+                      </div>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', color: 'var(--text-primary)' }}>
+                        <thead>
+                          <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
+                            <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Model</th>
+                            <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Accuracy</th>
+                            <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Speed</th>
+                            <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Score</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.entries(msg.metrics).map(([modelKey, metrics]) => (
+                            <tr key={modelKey} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                              <td style={{ padding: '16px', fontWeight: 500 }}>{getModelDisplayName(modelKey)}</td>
+                              <td style={{ padding: '16px' }}>{metrics.accuracy}</td>
+                              <td style={{ padding: '16px' }}>{metrics.speed}</td>
+                              <td style={{ padding: '16px', fontWeight: 600, color: 'var(--accent-color)' }}>{metrics.score}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {msg.content}
+                </ReactMarkdown>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+      
+      {isTyping && (
+        <div className="message-wrapper ai">
+          <div className="message-content">
+            <div className="avatar ai" style={{ background: 'transparent' }}>
+              {selectedModels && selectedModels.includes('gemini') ? <img src="/assets/gemini-logo.png" alt="Gemini" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
+               selectedModels && selectedModels.includes('groq') ? <img src="/assets/groq-logo.png" alt="Groq" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
+               <div style={{ width: 30, height: 30, borderRadius: '4px', background: 'var(--accent-color)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={18} color="#fff" /></div>
+              }
+            </div>
+            <div className="message-body">
+              <div className="typing-indicator">
+                <div className="typing-dot"></div>
+                <div className="typing-dot"></div>
+                <div className="typing-dot"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      <div ref={bottomRef} />
+    </div>
+  );
+};
+
+export default ChatArea;
