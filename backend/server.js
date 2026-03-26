@@ -15,14 +15,23 @@ connectDB();
 const app = express();
 
 // middleware
-app.use(cors());
+app.use(cors({
+  origin: "http://localhost:3000", 
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true
+}));
 app.use(express.json());
 
 // routes
 app.use('/api/auth', authRoutes);
 app.use('/api/prompt', promptRoutes);
 
-const PORT = process.env.PORT || 5000;
+// test route (for debugging)
+app.get("/", (req, res) => {
+  res.send("API running...");
+});
+
+const PORT = process.env.PORT || 5005;
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

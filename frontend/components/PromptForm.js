@@ -7,7 +7,7 @@ function PromptForm() {
   const [responses, setResponses] = useState(null);
 
   const handleSubmit = async () => {
-    const res = await axios.post("http://localhost:5000/api/prompts/execute", {
+    const res = await axios.post("http://localhost:5005/api/prompts/execute", {
       prompt,
       models: ["openai"]
     });

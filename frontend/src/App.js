@@ -30,8 +30,8 @@ import {
 import "./index.css";
 import { t } from './translations';
 
-const API_BASE = "http://localhost:5000/api/prompt";
-const AUTH_BASE = "http://localhost:5000/api/auth";
+const API_BASE = "http://localhost:5005/api/prompt";
+const AUTH_BASE = "http://localhost:5005/api/auth";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -89,7 +89,7 @@ function App() {
 
   useEffect(() => {
     if (token && !user) {
-      fetch(`http://localhost:5000/api/auth/me`, {
+      fetch(`http://localhost:5005/api/auth/me`, {
         headers: { Authorization: `Bearer ${token}` },
       })
         .then((res) => res.json())
@@ -156,6 +156,8 @@ function App() {
     localStorage.setItem("token", data.token);
     setView("chat");
   };
+
+  
 
   const handleLogout = () => {
     setUser(null);
