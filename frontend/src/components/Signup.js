@@ -9,6 +9,10 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+     if (loading || requestSent.current) return;
+
+    requestSent.current = true;
     setLoading(true);
     setError('');
 
@@ -18,14 +22,19 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password })
       });
+
       const data = await res.json();
+
       if (res.ok) {
         onSignup(data);
       } else {
         setError(data.message || 'Registration failed');
+        requestSent.current = false;
       }
+
     } catch (err) {
       setError('An error occurred. Please try again later.');
+     requestSent.current = false;
     } finally {
       setLoading(false);
     }
@@ -40,6 +49,7 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
         {error && <div className="error-message">{error}</div>}
         
         <form onSubmit={handleSubmit}>
+
           <div className="input-group">
             <label>Name</label>
             <input 
@@ -50,6 +60,7 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
               placeholder="Enter your name" 
             />
           </div>
+
           <div className="input-group">
             <label>Email</label>
             <input 
@@ -60,6 +71,7 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
               placeholder="Enter your email" 
             />
           </div>
+
           <div className="input-group">
             <label>Password</label>
             <input 
@@ -70,13 +82,23 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
               placeholder="Create a password" 
             />
           </div>
-          <button type="submit" className="auth-submit-btn" disabled={loading}>
+
+           <button
+            type="submit"
+            className="auth-submit-btn"
+            disabled={loading}
+          >
             {loading ? 'Signing up...' : 'Sign Up'}
           </button>
+
         </form>
+
         <div className="auth-switch">
-          Already have an account? <button type="button" onClick={onSwitchToLogin}>Log In</button>
+          Already have an account? <button type="button" onClick={onSwitchToLogin}>
+            Log In
+            </button>
         </div>
+        
       </div>
     </div>
   );

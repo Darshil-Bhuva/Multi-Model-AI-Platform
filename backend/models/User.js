@@ -10,7 +10,11 @@ const userSchema = new mongoose.Schema({
     messages: { count: { type: Number, default: 0 }, lastReset: { type: Date, default: Date.now } },
     images: { count: { type: Number, default: 0 }, lastReset: { type: Date, default: Date.now } }
   },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now },
+  welcomeEmailSent: {
+  type: Boolean,
+  default: false
+}
 });
 
 // Update daily usage
