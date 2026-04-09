@@ -50,6 +50,69 @@ const CollapsibleMessage = ({ content, maxLength = 200 }) => {
   );
 };
 
+const CollapsibleEvaluationTable = ({ metrics, getModelDisplayName }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  if (!metrics || Object.keys(metrics).length === 0) return null;
+
+  return (
+    <div className="evaluation-table-section" style={{ marginTop: '32px' }}>
+      <button 
+        onClick={(e) => {
+          e.preventDefault();
+          setIsExpanded(!isExpanded);
+        }}
+        style={{
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--border-color)',
+          borderRadius: '8px',
+          padding: '10px 16px',
+          color: 'var(--text-primary)',
+          cursor: 'pointer',
+          fontSize: '15px',
+          fontWeight: 600,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          outline: 'none',
+          transition: 'all 0.2s ease',
+          marginBottom: isExpanded ? '16px' : '0'
+        }}
+        onMouseOver={(e) => e.currentTarget.style.background = 'var(--bg-hover)'}
+        onMouseOut={(e) => e.currentTarget.style.background = 'var(--bg-secondary)'}
+      >
+        <span style={{ fontSize: '18px' }}>📊</span> {isExpanded ? 'Hide' : 'Show'} Evaluation Table
+        {isExpanded ? <ChevronUp size={16} style={{ marginLeft: '4px' }} /> : <ChevronDown size={16} style={{ marginLeft: '4px' }} />}
+      </button>
+
+      {isExpanded && (
+        <div className="evaluation-table-container" style={{ background: 'var(--bg-secondary)', borderRadius: '12px', padding: '24px', border: '1px solid var(--border-color)', width: '100%', overflowX: 'auto', animation: 'fadeIn 0.3s ease' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', color: 'var(--text-primary)' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
+                <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Model</th>
+                <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Accuracy</th>
+                <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Speed</th>
+                <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(metrics).map(([modelKey, metricsObj]) => (
+                <tr key={modelKey} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                  <td style={{ padding: '16px', fontWeight: 500 }}>{getModelDisplayName(modelKey)}</td>
+                  <td style={{ padding: '16px' }}>{metricsObj.accuracy}</td>
+                  <td style={{ padding: '16px' }}>{metricsObj.speed}</td>
+                  <td style={{ padding: '16px', fontWeight: 600, color: 'var(--accent-color)' }}>{metricsObj.score}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, language }) => {
   const bottomRef = useRef(null);
 
@@ -129,33 +192,7 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
                     ))}
                   </div>
 
-                  {msg.metrics && Object.keys(msg.metrics).length > 0 && (
-                    <div className="evaluation-table-container" style={{ marginTop: '32px', background: 'var(--bg-secondary)', borderRadius: '12px', padding: '24px', border: '1px solid var(--border-color)', width: '100%', overflowX: 'auto' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        <span style={{ fontSize: '20px' }}>📊</span> Evaluation Table
-                      </div>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', color: 'var(--text-primary)' }}>
-                        <thead>
-                          <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                            <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Model</th>
-                            <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Accuracy</th>
-                            <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Speed</th>
-                            <th style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Score</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {Object.entries(msg.metrics).map(([modelKey, metrics]) => (
-                            <tr key={modelKey} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                              <td style={{ padding: '16px', fontWeight: 500 }}>{getModelDisplayName(modelKey)}</td>
-                              <td style={{ padding: '16px' }}>{metrics.accuracy}</td>
-                              <td style={{ padding: '16px' }}>{metrics.speed}</td>
-                              <td style={{ padding: '16px', fontWeight: 600, color: 'var(--accent-color)' }}>{metrics.score}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                  <CollapsibleEvaluationTable metrics={msg.metrics} getModelDisplayName={getModelDisplayName} />
                 </>
               ) : (
                 <CollapsibleMessage content={msg.content} />
