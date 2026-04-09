@@ -450,13 +450,14 @@ body {
 
 /* AI Grid Responses Layout */
 .ai-responses-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  column-count: 3;
+  column-gap: 16px;
   width: 100%;
 }
 
 .ai-response-column {
+  break-inside: avoid;
+  margin-bottom: 16px;
   background: var(--bg-tertiary);
   border-radius: 12px;
   padding: 20px;
@@ -469,13 +470,13 @@ body {
 
 @media (max-width: 1200px) {
   .ai-responses-grid {
-    grid-template-columns: repeat(2, 1fr);
+    column-count: 2;
   }
 }
 
 @media (max-width: 768px) {
   .ai-responses-grid {
-    grid-template-columns: 1fr;
+    column-count: 1;
   }
 }
 @keyframes typing {

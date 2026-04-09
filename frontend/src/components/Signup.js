@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 
 const Signup = ({ onSignup, onSwitchToLogin }) => {
   const [name, setName] = useState('');
@@ -7,10 +7,12 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const requestSent = useRef(false); // ✅ FIX ADDED
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-     if (loading || requestSent.current) return;
+    if (loading || requestSent.current) return;
 
     requestSent.current = true;
     setLoading(true);
@@ -34,7 +36,7 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
 
     } catch (err) {
       setError('An error occurred. Please try again later.');
-     requestSent.current = false;
+      requestSent.current = false;
     } finally {
       setLoading(false);
     }

@@ -7,7 +7,7 @@ const router = express.Router();
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || "default_secret_key", {
-    expiresIn: "30d",
+    expiresIn: "12h",
   });
 };
 
@@ -26,12 +26,12 @@ router.post("/register", async (req, res) => {
     if (user) {
       sendEmail(user.email, user.name, "registration");
 
-    // Send email only if not already sent
-    if (!user.welcomeEmailSent) {
-      sendEmail(user.email, user.name, "registration");
-      user.welcomeEmailSent = true;
-      await user.save();
-    }
+      // Send email only if not already sent
+      if (!user.welcomeEmailSent) {
+        sendEmail(user.email, user.name, "registration");
+        user.welcomeEmailSent = true;
+        await user.save();
+      }
 
       res.status(201).json({
         _id: user._id,
