@@ -47,45 +47,45 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
       <div className="auth-box">
         <h2>Create an Account</h2>
         <p>Join the Multi-Model AI Platform today</p>
-        
+
         {error && <div className="error-message">{error}</div>}
-        
+
         <form onSubmit={handleSubmit}>
 
           <div className="input-group">
             <label>Name</label>
-            <input 
-              type="text" 
-              required 
-              value={name} 
-              onChange={(e) => setName(e.target.value)} 
-              placeholder="Enter your name" 
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter your name"
             />
           </div>
 
           <div className="input-group">
             <label>Email</label>
-            <input 
-              type="email" 
-              required 
-              value={email} 
-              onChange={(e) => setEmail(e.target.value)} 
-              placeholder="Enter your email" 
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email"
             />
           </div>
 
           <div className="input-group">
             <label>Password</label>
-            <input 
-              type="password" 
-              required 
-              value={password} 
-              onChange={(e) => setPassword(e.target.value)} 
-              placeholder="Create a password" 
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Create a password"
             />
           </div>
 
-           <button
+          <button
             type="submit"
             className="auth-submit-btn"
             disabled={loading}
@@ -98,9 +98,9 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
         <div className="auth-switch">
           Already have an account? <button type="button" onClick={onSwitchToLogin}>
             Log In
-            </button>
+          </button>
         </div>
-        
+
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Plus, MessageSquare, Search, Trash2, Edit2, Check, X, LogOut, Settings, HelpCircle, ChevronDown, ChevronRight, Box, Pin } from 'lucide-react';
-import { t } from '../translations';
+import { t } from '../utils/translations';
 
 const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRename, onDelete, onLogout, selectedModels, onModelSelect, onOpenSettings, language }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -75,7 +75,7 @@ const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRenam
             </div>
             <div className={`model-sidebar-item ${selectedModels.includes('openrouter-free') ? 'active' : ''}`} onClick={() => onModelSelect('openrouter-free')} style={{ display: 'flex', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <img src="/assets/openrouter-logo.png" className="sidebar-model-icon" alt="OpenRouter" style={{ width: 14, height: 14, borderRadius: '4px', objectFit: 'contain' }} /> {t('Auto (Free)', language)}
+                <img src="/assets/openrouter-logo.png" className="sidebar-model-icon" alt="OpenRouter" style={{ width: 14, height: 14, borderRadius: '4px', objectFit: 'contain' }} /> {t('OpenRouter', language)}
               </div>
               {selectedModels.includes('openrouter-free') && <Check size={14} />}
             </div>

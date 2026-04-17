@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Bot, User, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import MessageInput from './MessageInput';
-import { t } from '../translations';
+import { t } from '../../utils/translations';
 
 const CollapsibleMessage = ({ content, maxLength = 200 }) => {
   const [isExpanded, setIsExpanded] = useState(false);

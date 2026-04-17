@@ -21,7 +21,7 @@ export const translations = {
   "Advanced reasoning & math": { hindi: "उन्नत तर्क और गणित" },
   "Lightning fast responses": { hindi: "बिजली की तेजी से प्रतिक्रिया" },
   "Enterprise Grade AI": { hindi: "एंटरप्राइज ग्रेड एआई" },
-  "Auto (Free)": { hindi: "स्वचालित (मुफ़्त)" },
+  "OpenRouter": { hindi: "ओपनराउटर" },
   "Platform Settings": { hindi: "प्लेटफ़ॉर्म सेटिंग्स" },
   "General": { hindi: "सामान्य" },
   "Theme Appearance": { hindi: "थीम की उपस्थिति" },

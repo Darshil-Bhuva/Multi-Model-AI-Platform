@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send } from 'lucide-react';
-import { t } from '../translations';
+import { t } from '../../utils/translations';
 
 const MessageInput = ({ onSend, disabled, language }) => {
   const [prompt, setPrompt] = useState('');

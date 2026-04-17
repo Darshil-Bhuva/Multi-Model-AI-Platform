@@ -1,6 +1,6 @@
 import React from 'react';
 import { X as CloseIcon } from 'lucide-react';
-import { t } from '../translations';
+import { t } from '../../utils/translations';
 
 const SettingsModal = ({ isOpen, onClose, onClearHistory, onExportData, theme, setTheme, language, setLanguage }) => {
   if (!isOpen) return null;
