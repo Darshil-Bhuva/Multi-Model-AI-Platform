@@ -1,5 +1,6 @@
-require("dotenv").config();
-const axios = require("axios");
+import dotenv from "dotenv";
+dotenv.config();
+import axios from "axios";
 
 // ================= GEMINI =================
 const executeOnGemini = async (prompt) => {
@@ -217,4 +218,4 @@ const executeModels = async (prompt, models) => {
   return { responses: finalResults, metrics: finalMetrics };
 };
 
-module.exports = executeModels;
+export default executeModels;

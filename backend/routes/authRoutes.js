@@ -1,7 +1,7 @@
-const express = require("express");
-const User = require("../models/User");
-const jwt = require("jsonwebtoken");
-const sendEmail = require("../services/emailService");
+import express from "express";
+import User from "../models/User.js";
+import jwt from "jsonwebtoken";
+import sendEmail from "../services/emailService.js";
 
 const router = express.Router();
 
@@ -24,8 +24,6 @@ router.post("/register", async (req, res) => {
     const user = await User.create({ name, email, password });
 
     if (user) {
-      sendEmail(user.email, user.name, "registration");
-
       // Send email only if not already sent
       if (!user.welcomeEmailSent) {
         sendEmail(user.email, user.name, "registration");
@@ -74,7 +72,7 @@ router.post("/login", async (req, res) => {
   }
 });
 
-const { protect } = require("../middleware/authMiddleware");
+import { protect } from "../middleware/authMiddleware.js";
 
 // Get current logged in user profile
 router.get("/me", protect, async (req, res) => {
@@ -91,4 +89,4 @@ router.get("/me", protect, async (req, res) => {
 });
 
 
-module.exports = router;
+export default router;

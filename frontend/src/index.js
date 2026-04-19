@@ -5,11 +5,21 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 
+import { AuthProvider } from './context/AuthContext';
+import { ChatProvider } from './context/ChatContext';
+import { ThemeProvider } from './context/ThemeContext';
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthProvider>
+        <ChatProvider>
+          <ThemeProvider>
+            <App />
+          </ThemeProvider>
+        </ChatProvider>
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

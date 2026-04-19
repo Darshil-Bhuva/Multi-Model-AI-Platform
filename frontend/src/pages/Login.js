@@ -1,30 +1,24 @@
 import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+import { toast, Toaster } from 'react-hot-toast';
 
-const Login = ({ onLogin, onSwitchToSignup }) => {
+const Login = ({ onSwitchToSignup }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const { handleAuthSuccess } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
 
     try {
-      const res = await fetch('http://localhost:5005/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        onLogin(data);
-      } else {
-        setError(data.message || 'Login failed');
-      }
+      const res = await api.post('/auth/login', { email, password });
+      handleAuthSuccess(res.data);
+      toast.success('Logged in successfully!');
     } catch (err) {
-      setError('An error occurred. Please try again later.');
+      toast.error(err.response?.data?.message || 'Login failed. Please try again later.');
     } finally {
       setLoading(false);
     }
@@ -32,11 +26,10 @@ const Login = ({ onLogin, onSwitchToSignup }) => {
 
   return (
     <div className="auth-container">
+      <Toaster position="top-right" />
       <div className="auth-box">
         <h2>Welcome Back</h2>
         <p>Log in to access your Multi-Model AI Platform</p>
-        
-        {error && <div className="error-message">{error}</div>}
         
         <form onSubmit={handleSubmit}>
           <div className="input-group">

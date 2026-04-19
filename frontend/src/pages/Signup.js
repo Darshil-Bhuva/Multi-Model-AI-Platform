@@ -1,13 +1,16 @@
 import React, { useState, useRef } from 'react';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+import { toast, Toaster } from 'react-hot-toast';
 
-const Signup = ({ onSignup, onSwitchToLogin }) => {
+const Signup = ({ onSwitchToLogin }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const { handleAuthSuccess } = useAuth();
 
-  const requestSent = useRef(false); // ✅ FIX ADDED
+  const requestSent = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -16,26 +19,13 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
 
     requestSent.current = true;
     setLoading(true);
-    setError('');
 
     try {
-      const res = await fetch('http://localhost:5005/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password })
-      });
-
-      const data = await res.json();
-
-      if (res.ok) {
-        onSignup(data);
-      } else {
-        setError(data.message || 'Registration failed');
-        requestSent.current = false;
-      }
-
+      const res = await api.post('/auth/register', { name, email, password });
+      handleAuthSuccess(res.data);
+      toast.success('Account created successfully!');
     } catch (err) {
-      setError('An error occurred. Please try again later.');
+      toast.error(err.response?.data?.message || 'Registration failed. Please try again later.');
       requestSent.current = false;
     } finally {
       setLoading(false);
@@ -44,11 +34,10 @@ const Signup = ({ onSignup, onSwitchToLogin }) => {
 
   return (
     <div className="auth-container">
+      <Toaster position="top-right" />
       <div className="auth-box">
         <h2>Create an Account</h2>
         <p>Join the Multi-Model AI Platform today</p>
-
-        {error && <div className="error-message">{error}</div>}
 
         <form onSubmit={handleSubmit}>
 

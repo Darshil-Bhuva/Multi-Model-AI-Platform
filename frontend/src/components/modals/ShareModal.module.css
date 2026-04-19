@@ -1,0 +1,147 @@
+.overlay {
+  z-index: 1000;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.content {
+  background-color: #212121;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #333;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #ececf1;
+  margin: 0;
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  color: #ececf1;
+  cursor: pointer;
+}
+
+.body {
+  padding: 20px 24px;
+}
+
+.warningBox {
+  background-color: #2f2f2f;
+  padding: 12px 16px;
+  border-radius: 8px;
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.infoIconWrapper {
+  margin-top: 2px;
+}
+
+.infoIcon {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #ececf1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #ececf1;
+}
+
+.warningTitle {
+  color: #ececf1;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.warningText {
+  color: #b4b4b4;
+  font-size: 13px;
+}
+
+.codeBox {
+  background-color: #2f2f2f;
+  border-radius: 12px;
+  padding: 20px;
+  height: 200px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.codeText {
+  color: #b4b4b4;
+  font-size: 13px;
+  font-family: monospace;
+  line-height: 1.6;
+}
+
+.watermark {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  font-weight: 700;
+  font-size: 20px;
+  color: #fff;
+}
+
+.actionRow {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  margin-top: 16px;
+  padding-bottom: 16px;
+}
+
+.actionItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.actionButton {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: #fff;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #000;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.actionButtonSmall {
+  font-size: 18px;
+}
+
+.actionLabel {
+  color: #ececf1;
+  font-size: 12px;
+}

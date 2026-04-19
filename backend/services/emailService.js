@@ -1,5 +1,5 @@
-const nodemailer = require("nodemailer");
-const dotenv = require("dotenv");
+import nodemailer from "nodemailer";
+import dotenv from "dotenv";
 dotenv.config();
 
 const emailTemplates = {
@@ -46,7 +46,7 @@ const sendEmail = async (email, username, action) => {
   }
 };
 
-module.exports = sendEmail;
+export default sendEmail;
 
 
 

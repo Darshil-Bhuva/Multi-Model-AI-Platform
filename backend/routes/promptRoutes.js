@@ -1,7 +1,7 @@
-const express = require("express");
-const executeModels = require("../services/modelExecutor");
-const PromptHistory = require("../models/PromptHistory");
-const { protect } = require("../middleware/authMiddleware");
+import express from "express";
+import executeModels from "../services/modelExecutor.js";
+import PromptHistory from "../models/PromptHistory.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -151,4 +151,4 @@ router.get("/history/:conversationId", protect, async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;
