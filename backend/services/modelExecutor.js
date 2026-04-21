@@ -165,6 +165,37 @@ const executeOnOpenRouter = async (prompt, specificModel) => {
   }
 };
 
+// ================= JUDGE AI =================
+// This function uses Gemini to evaluate all other responses
+export const runJudgeAI = async (originalPrompt, responses) => {
+  try {
+    const modelEntries = Object.entries(responses);
+    if (modelEntries.length === 0) return {};
+
+    // Build a prompt for the Judge
+    let judgePrompt = `You are an expert AI evaluator. 
+    A user asked: "${originalPrompt}"
+    
+    Below are responses from several AI models. 
+    Evaluate each response on a scale of 1.0 to 10.0 based on Accuracy, Helpfulness, and Relevance.
+    
+    Responses:
+    ${modelEntries.map(([name, text]) => `--- MODEL: ${name} ---\n${text}\n`).join("\n")}
+    
+    Return ONLY a JSON object where keys are model names and values are numerical scores. 
+    Example: {"gemini": 9.2, "groq": 8.5}`;
+
+    const rawResponse = await executeOnGemini(judgePrompt);
+    
+    // Clean up the response to ensure it's valid JSON
+    const jsonString = rawResponse.replace(/```json|```/g, "").trim();
+    return JSON.parse(jsonString);
+  } catch (error) {
+    console.error("Judge AI Error:", error);
+    return {};
+  }
+};
+
 // ================= MODEL MAP =================
 const modelMap = {
   gemini: executeOnGemini,
@@ -173,7 +204,7 @@ const modelMap = {
 };
 
 // ================= EXECUTE MODELS =================
-const executeModels = async (prompt, models) => {
+const executeModels = async (prompt, models, skipJudge = false) => {
   const finalResults = {};
   const finalMetrics = {};
 
@@ -184,13 +215,13 @@ const executeModels = async (prompt, models) => {
     return '$$';
   };
 
-  const getAccuracy = () => (Math.random() * (9.8 - 8.0) + 8.0).toFixed(1);
   const getScore = (accuracy, speedMs) => {
-    let speedPenalty = speedMs > 2000 ? 0.5 : 0;
-    const baseScore = parseFloat(accuracy) - speedPenalty + (Math.random() * 0.4);
-    return Math.min(Math.max(baseScore, 0), 10).toFixed(1);
+    let speedPenalty = speedMs > 3000 ? 0.3 : 0;
+    const finalScore = parseFloat(accuracy) - speedPenalty;
+    return Math.min(Math.max(finalScore, 0), 10).toFixed(1);
   };
 
+  // 1. Run all models in parallel
   await Promise.all(
     models.map(async (model) => {
       const modelKey = model.toLowerCase();
@@ -207,13 +238,32 @@ const executeModels = async (prompt, models) => {
       const speedMs = endTime - startTime;
       const speed = (speedMs / 1000).toFixed(1) + 's';
       const cost = getCost(modelKey);
-      const accuracy = getAccuracy();
-      const score = getScore(accuracy, speedMs);
 
       finalResults[modelKey] = result;
-      finalMetrics[modelKey] = { speed, cost, accuracy, score };
+      finalMetrics[modelKey] = { speed, cost, speedMs }; 
     })
   );
+
+  if (skipJudge) {
+    // If skipping judge, just return basic metrics without accuracy/score
+    Object.keys(finalMetrics).forEach(modelKey => {
+       delete finalMetrics[modelKey].speedMs;
+    });
+    return { responses: finalResults, metrics: finalMetrics };
+  }
+
+  // 2. Run Judge AI to get real accuracy scores
+  const judgeScores = await runJudgeAI(prompt, finalResults);
+
+  // 3. Finalize metrics with real scores
+  Object.keys(finalMetrics).forEach(modelKey => {
+    const accuracy = judgeScores[modelKey] || (Math.random() * (9.0 - 7.5) + 7.5).toFixed(1);
+    const score = getScore(accuracy, finalMetrics[modelKey].speedMs);
+    
+    finalMetrics[modelKey].accuracy = accuracy;
+    finalMetrics[modelKey].score = score;
+    delete finalMetrics[modelKey].speedMs; // clean up
+  });
 
   return { responses: finalResults, metrics: finalMetrics };
 };

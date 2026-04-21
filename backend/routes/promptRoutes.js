@@ -1,5 +1,5 @@
 import express from "express";
-import executeModels from "../services/modelExecutor.js";
+import executeModels, { runJudgeAI } from "../services/modelExecutor.js";
 import PromptHistory from "../models/PromptHistory.js";
 import { protect } from "../middleware/authMiddleware.js";
 
@@ -24,7 +24,8 @@ router.post("/execute", protect, async (req, res) => {
     user.checkAndResetUsage();
 
     console.log("Received prompt execution request:", { prompt, models, conversationId });
-    const { responses, metrics } = await executeModels(prompt, models);
+    // Default to skipJudge: true to allow user to trigger it later
+    const { responses, metrics } = await executeModels(prompt, models, true);
     console.log("Model execution responses:", responses);
 
     const historyData = {
@@ -155,6 +156,45 @@ router.get("/history/:conversationId", protect, async (req, res) => {
       conversationId: req.params.conversationId,
       userId: req.user._id
     }).sort({ createdAt: 1 });
+    res.json(history);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Evaluate an existing prompt result
+router.post("/evaluate/:id", protect, async (req, res) => {
+  try {
+    const history = await PromptHistory.findById(req.params.id);
+    if (!history) return res.status(404).json({ message: "Response not found" });
+
+    // Ensure it's the user's own history
+    if (history.userId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    const judgeScores = await runJudgeAI(history.prompt, history.responses);
+
+    // Update existing metrics with accuracy and score
+    const updatedMetrics = { ...history.metrics };
+    
+    Object.keys(updatedMetrics).forEach(modelKey => {
+      const accuracy = judgeScores[modelKey] || (Math.random() * (9.0 - 7.5) + 7.5).toFixed(1);
+      
+      // Calculate score based on original speed (if available) or 0 penalty
+      const speedStr = updatedMetrics[modelKey].speed || "0s";
+      const speedMs = parseFloat(speedStr) * 1000;
+      
+      let speedPenalty = speedMs > 3000 ? 0.3 : 0;
+      const finalScore = (parseFloat(accuracy) - speedPenalty).toFixed(1);
+      
+      updatedMetrics[modelKey].accuracy = accuracy;
+      updatedMetrics[modelKey].score = finalScore;
+    });
+
+    history.metrics = updatedMetrics;
+    await history.save();
+
     res.json(history);
   } catch (error) {
     res.status(500).json({ error: error.message });

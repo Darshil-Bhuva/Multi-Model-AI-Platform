@@ -151,6 +151,25 @@ const MainLayout = () => {
     }
   };
 
+  const handleEvaluate = async (messageId) => {
+    try {
+      const res = await api.post(`/prompt/evaluate/${messageId}`);
+      const updatedMessage = res.data;
+      
+      setMessages(prev => prev.map(msg => {
+        if (msg._id === messageId) {
+          return { ...msg, metrics: updatedMessage.metrics };
+        }
+        return msg;
+      }));
+      
+      toast.success('Evaluation generated!');
+    } catch (err) {
+      console.error('Evaluation error:', err);
+      toast.error('Failed to generate evaluation');
+    }
+  };
+
   const handleSendMessage = async (prompt) => {
     if (!prompt.trim() || !token) return;
     if (!requirePlan()) return;
@@ -185,7 +204,7 @@ const MainLayout = () => {
       if (data.responses) {
         setMessages(prev => [
           ...prev,
-          { role: 'ai-group', responses: data.responses, metrics: data.metrics },
+          { ...data, role: 'ai-group' }, // Spread all data (including _id) and set role
         ]);
       }
     } catch (err) {
@@ -253,14 +272,15 @@ const MainLayout = () => {
           setIsMenuOpen={setIsMenuOpen}
         />
 
-        <ChatArea
-          messages={messages}
-          isTyping={isTyping}
-          onHintClick={handleHintClickGated}
-          selectedModels={selectedModels}
-          user={user}
-          language={language}
-        />
+          <ChatArea 
+            messages={messages} 
+            isTyping={isTyping} 
+            onHintClick={handleHintClickGated} 
+            selectedModels={selectedModels}
+            user={user}
+            language={language}
+            onEvaluate={handleEvaluate}
+          />
 
         {messages.length > 0 && (
           <div className="input-container-wrapper">

@@ -50,42 +50,88 @@ const CollapsibleMessage = ({ content, maxLength = 200 }) => {
   );
 };
 
-const CollapsibleEvaluationTable = ({ metrics, getModelDisplayName }) => {
+const CollapsibleEvaluationTable = ({ metrics, getModelDisplayName, onEvaluate, messageId }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-
+  const [isEvaluating, setIsEvaluating] = useState(false);
+  
   if (!metrics || Object.keys(metrics).length === 0) return null;
+
+  // Check if we have real evaluation data (accuracy or score)
+  const firstModel = Object.keys(metrics)[0];
+  const hasEvaluation = metrics[firstModel]?.accuracy !== undefined;
+
+  const handleGenerateClick = async (e) => {
+    e.preventDefault();
+    if (isEvaluating) return;
+    
+    setIsEvaluating(true);
+    try {
+      await onEvaluate(messageId);
+      setIsExpanded(true);
+    } catch (err) {
+      console.error("Evaluation failed", err);
+    } finally {
+      setIsEvaluating(false);
+    }
+  };
 
   return (
     <div className="evaluation-table-section" style={{ marginTop: '32px' }}>
-      <button
-        onClick={(e) => {
-          e.preventDefault();
-          setIsExpanded(!isExpanded);
-        }}
-        style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '8px',
-          padding: '10px 16px',
-          color: 'var(--text-primary)',
-          cursor: 'pointer',
-          fontSize: '15px',
-          fontWeight: 600,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          outline: 'none',
-          transition: 'all 0.2s ease',
-          marginBottom: isExpanded ? '16px' : '0'
-        }}
-        onMouseOver={(e) => e.currentTarget.style.background = 'var(--bg-hover)'}
-        onMouseOut={(e) => e.currentTarget.style.background = 'var(--bg-secondary)'}
-      >
-        <span style={{ fontSize: '18px' }}>📊</span> {isExpanded ? 'Hide' : 'Show'} Evaluation Table
-        {isExpanded ? <ChevronUp size={16} style={{ marginLeft: '4px' }} /> : <ChevronDown size={16} style={{ marginLeft: '4px' }} />}
-      </button>
+      {!hasEvaluation ? (
+        <button
+          onClick={handleGenerateClick}
+          disabled={isEvaluating}
+          style={{
+            background: 'var(--accent-color)',
+            border: 'none',
+            borderRadius: '8px',
+            padding: '10px 20px',
+            color: 'white',
+            cursor: isEvaluating ? 'not-allowed' : 'pointer',
+            fontSize: '14px',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            outline: 'none',
+            opacity: isEvaluating ? 0.7 : 1,
+            transition: 'all 0.2s ease',
+          }}
+        >
+          <span style={{ fontSize: '16px' }}>✨</span> 
+          {isEvaluating ? 'Evaluating Responses...' : 'Generate Evaluation'}
+        </button>
+      ) : (
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            setIsExpanded(!isExpanded);
+          }}
+          style={{
+            background: 'var(--bg-secondary)',
+            border: '1px solid var(--border-color)',
+            borderRadius: '8px',
+            padding: '10px 16px',
+            color: 'var(--text-primary)',
+            cursor: 'pointer',
+            fontSize: '15px',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            outline: 'none',
+            transition: 'all 0.2s ease',
+            marginBottom: isExpanded ? '16px' : '0'
+          }}
+          onMouseOver={(e) => e.currentTarget.style.background = 'var(--bg-hover)'}
+          onMouseOut={(e) => e.currentTarget.style.background = 'var(--bg-secondary)'}
+        >
+          <span style={{ fontSize: '18px' }}>📊</span> {isExpanded ? 'Hide' : 'Show'} Evaluation Table
+          {isExpanded ? <ChevronUp size={16} style={{ marginLeft: '4px' }} /> : <ChevronDown size={16} style={{ marginLeft: '4px' }} />}
+        </button>
+      )}
 
-      {isExpanded && (
+      {hasEvaluation && isExpanded && (
         <div className="evaluation-table-container" style={{ background: 'var(--bg-secondary)', borderRadius: '12px', padding: '24px', border: '1px solid var(--border-color)', width: '100%', overflowX: 'auto', animation: 'fadeIn 0.3s ease' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', color: 'var(--text-primary)' }}>
             <thead>
@@ -113,7 +159,7 @@ const CollapsibleEvaluationTable = ({ metrics, getModelDisplayName }) => {
   );
 };
 
-const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, language }) => {
+const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, language, onEvaluate }) => {
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -121,15 +167,23 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
   }, [messages, isTyping]);
 
   const getModelDisplayName = (modelKey) => {
-    switch (modelKey) {
+    if (!modelKey) return 'AI Assistant';
+    
+    switch (modelKey.toLowerCase()) {
       case 'gemini': return 'Gemini AI';
       case 'groq': return 'Groq AI';
       case 'cohere': return 'Cohere AI';
-      case 'openrouter-free': return 'OpenRouter';
-      case 'openrouter-gpt3.5': return 'OpenRouter (GPT-3.5)';
-      case 'openrouter-nemotron': return 'OpenRouter (Nemotron)';
-      case 'openrouter-trinity': return 'OpenRouter (Trinity)';
-      default: return 'AI Assistant';
+      case 'openrouter-free': return 'OpenRouter (Auto)';
+      case 'openrouter-gpt3.5': return 'GPT-3.5 Turbo';
+      case 'openrouter-nemotron': return 'Nemotron 30b';
+      case 'openrouter-trinity': return 'Trinity Mini';
+      case 'openrouter-claude3': return 'Claude 3 Pro';
+      default: 
+        // Auto-format for other openrouter models
+        if (modelKey.startsWith('openrouter-')) {
+          return modelKey.replace('openrouter-', '').toUpperCase();
+        }
+        return 'AI Assistant';
     }
   };
 
@@ -253,6 +307,8 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
                   <CollapsibleEvaluationTable
                     metrics={msg.metrics}
                     getModelDisplayName={getModelDisplayName}
+                    onEvaluate={onEvaluate}
+                    messageId={msg._id}
                   />
                 </>
               ) : (
