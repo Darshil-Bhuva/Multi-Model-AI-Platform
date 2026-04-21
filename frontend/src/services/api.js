@@ -5,6 +5,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // ← send cookies cross-origin (port 3000 → port 5005)
 });
 
 // Interceptor to attach auth token

@@ -10,6 +10,16 @@ router.post("/execute", protect, async (req, res) => {
   try {
     const { prompt, models, conversationId } = req.body;
     const user = req.user;
+    
+    // Check for active subscription
+    const hasPlan = user.isSubscribed || user.plan === 'trialing';
+    if (!hasPlan) {
+      return res.status(403).json({ 
+        message: user.plan === 'monthly' 
+          ? "Your payment has failed or subscription is inactive. Please complete payment to continue." 
+          : "Subscription required to use AI models. Please subscribe to continue." 
+      });
+    }
 
     user.checkAndResetUsage();
 
@@ -142,8 +152,8 @@ router.delete("/conversations", protect, async (req, res) => {
 router.get("/history/:conversationId", protect, async (req, res) => {
   try {
     const history = await PromptHistory.find({ 
-      conversationId: req.params.conversationId
-      // Removed userId check to allow Group Chat sharing
+      conversationId: req.params.conversationId,
+      userId: req.user._id
     }).sort({ createdAt: 1 });
     res.json(history);
   } catch (error) {

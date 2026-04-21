@@ -30,14 +30,23 @@ router.post("/register", async (req, res) => {
         user.welcomeEmailSent = true;
         await user.save();
       }
-
-      res.status(201).json({
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        plan: user.plan,
-        token: generateToken(user._id),
-      });
+      const token = generateToken(user._id);
+      const isProduction = process.env.NODE_ENV === 'production';
+      res.status(201)
+        .cookie('token', token, {
+          httpOnly: true,
+          secure: isProduction,           // false on localhost (HTTP), true on prod (HTTPS)
+          sameSite: isProduction ? 'None' : 'Lax', // Lax works cross-port on localhost
+          maxAge: 12 * 60 * 60 * 1000,   // 12 hours (matches JWT expiry)
+        })
+        .json({
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          plan: user.plan,
+          isSubscribed: user.isSubscribed,
+          token: token,
+        });
     } else {
       res.status(400).json({ message: "Invalid user data" });
     }
@@ -56,14 +65,23 @@ router.post("/login", async (req, res) => {
       // Sync usage on login
       user.checkAndResetUsage();
       await user.save();
-
-      res.json({
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        plan: user.plan,
-        token: generateToken(user._id),
-      });
+      const token = generateToken(user._id);
+      const isProduction = process.env.NODE_ENV === 'production';
+      res.status(200)
+        .cookie('token', token, {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: isProduction ? 'None' : 'Lax',
+          maxAge: 12 * 60 * 60 * 1000,
+        })
+        .json({
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          plan: user.plan,
+          isSubscribed: user.isSubscribed,
+          token: token,
+        });
     } else {
       res.status(401).json({ message: "Invalid email or password" });
     }

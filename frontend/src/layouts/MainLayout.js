@@ -4,6 +4,7 @@ import Header from './Header';
 import ChatArea from '../components/chat/ChatArea';
 import MessageInput from '../components/chat/MessageInput';
 import SettingsModal from '../components/modals/SettingsModal';
+import SubscriptionModal from '../components/modals/SubscriptionModal';
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../context/ChatContext';
 import { useTheme } from '../context/ThemeContext';
@@ -11,7 +12,7 @@ import api from '../services/api';
 import { Toaster, toast } from 'react-hot-toast';
 
 const MainLayout = () => {
-  const { user, token, handleLogout } = useAuth();
+  const { user, token, handleLogout, hasPlan, refreshSubscription } = useAuth();
   const {
     conversations, fetchConversations, setConversations,
     activeConversationId, setActiveConversationId,
@@ -26,6 +27,7 @@ const MainLayout = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
 
   useEffect(() => {
     if (token) {
@@ -100,19 +102,7 @@ const MainLayout = () => {
     setIsMenuOpen(false);
   };
 
-  const handleStartGroupChat = (e) => {
-    e.stopPropagation();
-    if (!activeConversationId) {
-      toast.error('Please start a chat first before generating a group chat link!');
-    } else {
-      const shareUrl = `${window.location.origin}/?c=${activeConversationId}`;
-      navigator.clipboard.writeText(shareUrl)
-        .then(() => toast.success('Group Chat Link copied to clipboard!'))
-        .catch(() => toast.success(`Your Group Chat Link is:\n\n${shareUrl}`));
-    }
-    setIsMenuOpen(false);
-    setIsChatMenuOpen(false);
-  };
+
 
   const handlePinChat = async (e) => {
     e.stopPropagation();
@@ -138,8 +128,23 @@ const MainLayout = () => {
     });
   };
 
+  // Gate: check subscription before chat
+  const requirePlan = (action) => {
+    if (!hasPlan) {
+      setIsSubscriptionModalOpen(true);
+      return false;
+    }
+    return true;
+  };
+
+  const handleHintClickGated = (hint, model) => {
+    if (!requirePlan()) return;
+    handleSendMessage(hint);
+  };
+
   const handleSendMessage = async (prompt) => {
     if (!prompt.trim() || !token) return;
+    if (!requirePlan()) return;
 
     const newMessages = [...messages, { role: 'user', content: prompt }];
     setMessages(newMessages);
@@ -171,6 +176,13 @@ const MainLayout = () => {
       }
     } catch (err) {
       console.error('Error executing prompt:', err);
+      
+      if (err.response?.status === 403) {
+        setIsSubscriptionModalOpen(true);
+        refreshSubscription(); // Sync local state with DB
+        return;
+      }
+
       const errStr = err.response?.data?.message || err.message || 'Internal Error';
       setMessages(prev => [
         ...prev,
@@ -209,12 +221,10 @@ const MainLayout = () => {
 
       <main className="main-content">
         <Header
-          user={user}
           language={language}
           conversations={conversations}
           activeConversationId={activeConversationId}
           createNewChat={createNewChat}
-          handleStartGroupChat={handleStartGroupChat}
           handlePinChat={handlePinChat}
           handleDropdownDelete={handleDropdownDelete}
           handleLogout={handleLogout}
@@ -228,7 +238,7 @@ const MainLayout = () => {
         <ChatArea
           messages={messages}
           isTyping={isTyping}
-          onHintClick={handleSendMessage}
+          onHintClick={handleHintClickGated}
           selectedModels={selectedModels}
           user={user}
           language={language}
@@ -255,6 +265,11 @@ const MainLayout = () => {
         setTheme={setTheme}
         language={language}
         setLanguage={setLanguage}
+      />
+
+      <SubscriptionModal
+        isOpen={isSubscriptionModalOpen}
+        onClose={() => setIsSubscriptionModalOpen(false)}
       />
     </div>
   );

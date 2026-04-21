@@ -9,8 +9,8 @@ const CollapsibleMessage = ({ content, maxLength = 200 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const needsCollapse = content && content.length > maxLength;
 
-  const displayContent = needsCollapse && !isExpanded 
-    ? content.substring(0, maxLength) + '...' 
+  const displayContent = needsCollapse && !isExpanded
+    ? content.substring(0, maxLength) + '...'
     : content;
 
   return (
@@ -19,10 +19,10 @@ const CollapsibleMessage = ({ content, maxLength = 200 }) => {
         {displayContent}
       </ReactMarkdown>
       {needsCollapse && (
-        <button 
+        <button
           onClick={(e) => {
-             e.preventDefault();
-             setIsExpanded(!isExpanded);
+            e.preventDefault();
+            setIsExpanded(!isExpanded);
           }}
           style={{
             background: 'none',
@@ -57,7 +57,7 @@ const CollapsibleEvaluationTable = ({ metrics, getModelDisplayName }) => {
 
   return (
     <div className="evaluation-table-section" style={{ marginTop: '32px' }}>
-      <button 
+      <button
         onClick={(e) => {
           e.preventDefault();
           setIsExpanded(!isExpanded);
@@ -123,9 +123,9 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
   const getModelDisplayName = (modelKey) => {
     switch (modelKey) {
       case 'gemini': return 'Gemini AI';
-      case 'groq': return 'Ø Groq AI';
+      case 'groq': return 'Groq AI';
       case 'cohere': return 'Cohere AI';
-      case 'openrouter-free': return 'OpenRouter (Free)';
+      case 'openrouter-free': return 'OpenRouter';
       case 'openrouter-gpt3.5': return 'OpenRouter (GPT-3.5)';
       case 'openrouter-nemotron': return 'OpenRouter (Nemotron)';
       case 'openrouter-trinity': return 'OpenRouter (Trinity)';
@@ -145,7 +145,7 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
           <MessageInput onSend={onHintClick} disabled={isTyping} language={language} selectedModels={selectedModels} />
           {selectedModels && selectedModels.length === 0 && (
             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '13px', marginTop: '12px' }}>
-               Please select at least one AI model from the sidebar to begin.
+              Please select at least one model you want to compare.
             </p>
           )}
         </div>
@@ -153,46 +153,107 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
     );
   }
 
+
+
   return (
     <div className="chat-area">
       {messages.map((msg, index) => (
-        <div key={index} className={`message-wrapper ${msg.role === 'ai-group' ? 'ai' : msg.role}`}>
-          <div className="message-content" style={msg.role === 'ai-group' ? { maxWidth: '100%' } : {}}>
-            <div className={`avatar ${msg.role === 'ai-group' ? 'ai' : msg.role} ${msg.model || ''}`} style={{ background: 'transparent' }}>
-              {msg.role === 'user' ? <User size={18} color="#fff" /> : 
-               msg.role === 'ai-group' ? <Sparkles size={18} color="var(--accent-color)" /> :
-               msg.model === 'gemini' ? <img src="/assets/gemini-logo.png" alt="Gemini" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
-               msg.model === 'groq' ? <img src="/assets/groq-logo.png" alt="Groq" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
-               msg.model === 'cohere' ? <img src="/assets/cohere-logo.png" alt="Cohere" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
-               msg.model && msg.model.startsWith('openrouter') ? <img src="/assets/openrouter-logo.png" alt="OpenRouter" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'contain' }} /> :
-               <div style={{ width: 30, height: 30, borderRadius: '4px', background: '#10a37f', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Bot size={18} color="#fff" /></div>
-              }
+        <div
+          key={index}
+          className={`message-wrapper ${msg.role}`}
+          style={{
+            display: "flex",
+            justifyContent: msg.role === "user" ? "flex-end" : "flex-start",
+            marginBottom: "12px",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexDirection: msg.role === "user" ? "row-reverse" : "row",
+              alignItems: "flex-start",
+              gap: "10px",
+              maxWidth: msg.role === "user" ? "45%" : "75%", // ✅ SAME WIDTH FOR ALL
+              width: "100%",
+            }}
+          >
+            {/* Avatar */}
+            <div className={`avatar ${msg.role}`} style={{ background: "transparent" }}>
+              {msg.role === "user" ? (
+                <User size={18} color="var(--text-secondary)" />
+              ) : msg.role === "ai-group" ? (
+                <Sparkles size={18} color="var(--accent-color)" />
+              ) : msg.model === "gemini" ? (
+                <img src="/assets/gemini-logo.png" alt="Gemini" style={{ width: 30, height: 30 }} />
+              ) : msg.model === "groq" ? (
+                <img src="/assets/groq-logo.png" alt="Groq" style={{ width: 30, height: 30 }} />
+              ) : msg.model === "cohere" ? (
+                <img src="/assets/cohere-logo.png" alt="Cohere" style={{ width: 30, height: 30 }} />
+              ) : msg.model && msg.model.startsWith("openrouter") ? (
+                <img src="/assets/openrouter-logo.png" alt="OpenRouter" style={{ width: 30, height: 30 }} />
+              ) : (
+                <Bot size={18} color="var(--text-secondary)" />
+              )}
             </div>
-            <div className="message-body" style={msg.role === 'ai-group' ? { width: '100%' } : {}}>
-              {msg.role === 'user' ? (
-                <div style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</div>
-              ) : msg.role === 'ai-group' ? (
+
+            {/* Message Body */}
+            <div
+              className="message-body"
+              style={{
+                width: "fit-content",
+                padding: "12px 16px",
+                borderRadius: "12px",
+                background: msg.role === "user" ? "var(--message-user)" : "var(--bg-secondary)",
+                color: "var(--text-primary)",
+                border: "1px solid var(--border-color)",
+              }}
+            >
+              {msg.role === "user" ? (
+                <div style={{ whiteSpace: "pre-wrap" }}>{msg.content}</div>
+              ) : msg.role === "ai-group" ? (
                 <>
-                  <div className="ai-responses-grid" style={{ paddingBottom: '8px' }}>
+                  <div
+                    className="ai-responses-grid"
+                    style={{
+                      display: "flex",
+                      flexDirection: "column", // ✅ IMPORTANT: no horizontal stretch
+                      gap: "12px",
+                    }}
+                  >
                     {Object.entries(msg.responses || {}).map(([modelKey, content]) => (
-                      <div key={modelKey} className="ai-response-column">
-                        <div className="model-header" style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-                           {modelKey === 'gemini' ? <img src="/assets/gemini-logo.png" alt="Gemini" style={{ width: 24, height: 24, borderRadius: '6px', objectFit: 'cover' }} /> :
-                            modelKey === 'groq' ? <img src="/assets/groq-logo.png" alt="Groq" style={{ width: 24, height: 24, borderRadius: '6px', objectFit: 'cover' }} /> :
-                            modelKey === 'cohere' ? <img src="/assets/cohere-logo.png" alt="Cohere" style={{ width: 24, height: 24, borderRadius: '6px', objectFit: 'cover' }} /> :
-                            modelKey && modelKey.startsWith('openrouter') ? <img src="/assets/openrouter-logo.png" alt="OpenRouter" style={{ width: 24, height: 24, borderRadius: '6px', objectFit: 'contain' }} /> :
-                            <div style={{ width: 24, height: 24, borderRadius: '6px', background: '#10a37f', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Bot size={14} color="#fff" /></div>
-                           }
-                           {getModelDisplayName(modelKey)}
+                      <div
+                        key={modelKey}
+                        className="ai-response-column"
+                        style={{
+                          background: "var(--bg-tertiary)",
+                          padding: "12px",
+                          borderRadius: "10px",
+                          border: "1px solid var(--border-color)",
+                        }}
+                      >
+                        <div
+                          className="model-header"
+                          style={{
+                            fontWeight: 600,
+                            marginBottom: "6px",
+                            fontSize: "13px",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {getModelDisplayName(modelKey)}
                         </div>
-                        <div className="model-content" style={{ fontSize: '14px', lineHeight: '1.6' }}>
+
+                        <div style={{ fontSize: "14px", lineHeight: "1.5" }}>
                           <CollapsibleMessage content={content} />
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <CollapsibleEvaluationTable metrics={msg.metrics} getModelDisplayName={getModelDisplayName} />
+                  <CollapsibleEvaluationTable
+                    metrics={msg.metrics}
+                    getModelDisplayName={getModelDisplayName}
+                  />
                 </>
               ) : (
                 <CollapsibleMessage content={msg.content} />
@@ -201,17 +262,35 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
           </div>
         </div>
       ))}
-      
+
+      {/* Typing */}
       {isTyping && (
-        <div className="message-wrapper ai">
-          <div className="message-content">
-            <div className="avatar ai" style={{ background: 'transparent' }}>
-              {selectedModels && selectedModels.includes('gemini') ? <img src="/assets/gemini-logo.png" alt="Gemini" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
-               selectedModels && selectedModels.includes('groq') ? <img src="/assets/groq-logo.png" alt="Groq" style={{ width: 30, height: 30, borderRadius: '4px', objectFit: 'cover' }} /> :
-               <div style={{ width: 30, height: 30, borderRadius: '4px', background: 'var(--accent-color)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={18} color="#fff" /></div>
-              }
+        <div
+          className="message-wrapper ai"
+          style={{ display: "flex", justifyContent: "flex-start" }}
+        >
+          <div
+            style={{
+              display: "flex",
+              gap: "10px",
+              maxWidth: "70%",
+              width: "100%",
+            }}
+          >
+            <div className="avatar ai">
+              <Sparkles size={18} color="var(--text-secondary)" />
             </div>
-            <div className="message-body">
+
+            <div
+              className="message-body"
+              style={{
+                width: "100%",
+                padding: "12px",
+                borderRadius: "12px",
+                background: "var(--bg-secondary)",
+                border: "1px solid var(--border-color)",
+              }}
+            >
               <div className="typing-indicator">
                 <div className="typing-dot"></div>
                 <div className="typing-dot"></div>
@@ -221,9 +300,11 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
           </div>
         </div>
       )}
+
       <div ref={bottomRef} />
     </div>
   );
+
 };
 
 export default ChatArea;

@@ -1,9 +1,10 @@
 import React from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import { useAuth } from './context/AuthContext';
+import Login from './pages/Login.js';
+import Signup from './pages/Signup.js';
+import SubscriptionSuccess from './pages/SubscriptionSuccess.js';
+import { useAuth } from './context/AuthContext.js';
 import './index.css';
 
 function App() {
@@ -24,6 +25,9 @@ function App() {
       } />
       <Route path="/" element={
         token ? <MainLayout /> : <Navigate to="/login" />
+      } />
+      <Route path="/subscription/success" element={
+        token ? <SubscriptionSuccess /> : <Navigate to="/login" />
       } />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
