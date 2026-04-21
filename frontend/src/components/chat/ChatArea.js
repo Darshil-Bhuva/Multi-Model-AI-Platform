@@ -145,7 +145,7 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
           <MessageInput onSend={onHintClick} disabled={isTyping} language={language} selectedModels={selectedModels} />
           {selectedModels && selectedModels.length === 0 && (
             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '13px', marginTop: '12px' }}>
-              Please select at least one model you want to compare.
+              Please select models that you want to compare. Default selection is OpenRouter model.
             </p>
           )}
         </div>

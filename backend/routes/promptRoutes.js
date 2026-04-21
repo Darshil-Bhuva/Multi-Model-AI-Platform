@@ -10,14 +10,14 @@ router.post("/execute", protect, async (req, res) => {
   try {
     const { prompt, models, conversationId } = req.body;
     const user = req.user;
-    
+
     // Check for active subscription
     const hasPlan = user.isSubscribed || user.plan === 'trialing';
     if (!hasPlan) {
-      return res.status(403).json({ 
-        message: user.plan === 'monthly' 
-          ? "Your payment has failed or subscription is inactive. Please complete payment to continue." 
-          : "Subscription required to use AI models. Please subscribe to continue." 
+      return res.status(403).json({
+        message: user.plan === 'monthly'
+          ? "Your payment has failed or subscription is inactive. Please complete payment to continue."
+          : "Subscription required to use AI models. Please subscribe to continue."
       });
     }
 
@@ -34,7 +34,7 @@ router.post("/execute", protect, async (req, res) => {
       responses,
       metrics
     };
-    
+
     if (conversationId) {
       historyData.conversationId = conversationId;
     } else {
@@ -43,8 +43,8 @@ router.post("/execute", protect, async (req, res) => {
         const titleExecution = await executeModels(titlePrompt, [models[0]]);
         let generatedTitle = titleExecution.responses[models[0]];
         if (generatedTitle && !generatedTitle.includes("Error") && !generatedTitle.includes("missing") && generatedTitle.length < 50) {
-            generatedTitle = generatedTitle.replace(/^["']|["']$/g, '').trim();
-            historyData.title = generatedTitle;
+          generatedTitle = generatedTitle.replace(/^["']|["']$/g, '').trim();
+          historyData.title = generatedTitle;
         }
       } catch (err) {
         console.error("Title generation failed:", err);
@@ -151,7 +151,7 @@ router.delete("/conversations", protect, async (req, res) => {
 // Get history for a specific conversation
 router.get("/history/:conversationId", protect, async (req, res) => {
   try {
-    const history = await PromptHistory.find({ 
+    const history = await PromptHistory.find({
       conversationId: req.params.conversationId,
       userId: req.user._id
     }).sort({ createdAt: 1 });

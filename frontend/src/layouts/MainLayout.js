@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import ChatArea from '../components/chat/ChatArea';
@@ -28,6 +28,7 @@ const MainLayout = () => {
   const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  const abortControllerRef = useRef(null);
 
   useEffect(() => {
     if (token) {
@@ -142,6 +143,14 @@ const MainLayout = () => {
     handleSendMessage(hint);
   };
 
+  const handleStopResponse = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      setIsTyping(false);
+      toast.error('Response stopped');
+    }
+  };
+
   const handleSendMessage = async (prompt) => {
     if (!prompt.trim() || !token) return;
     if (!requirePlan()) return;
@@ -153,14 +162,19 @@ const MainLayout = () => {
     try {
       const bodyPayload = {
         prompt,
-        models: selectedModels.length > 0 ? selectedModels : ['gemini'],
+        models: selectedModels.length > 0 ? selectedModels : ['openrouter-free'],
       };
 
       if (activeConversationId) {
         bodyPayload.conversationId = activeConversationId;
       }
 
-      const res = await api.post('/prompt/execute', bodyPayload);
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
+      const res = await api.post('/prompt/execute', bodyPayload, {
+        signal: controller.signal
+      });
       const data = res.data;
 
       if (!activeConversationId && data.conversationId) {
@@ -175,8 +189,12 @@ const MainLayout = () => {
         ]);
       }
     } catch (err) {
+      if (err.name === 'CanceledError' || err.name === 'AbortError') {
+        console.log('Request aborted');
+        return;
+      }
       console.error('Error executing prompt:', err);
-      
+      setIsTyping(false);
       if (err.response?.status === 403) {
         setIsSubscriptionModalOpen(true);
         refreshSubscription(); // Sync local state with DB
@@ -248,6 +266,7 @@ const MainLayout = () => {
           <div className="input-container-wrapper">
             <MessageInput
               onSend={handleSendMessage}
+              onStop={handleStopResponse}
               disabled={isTyping}
               language={language}
               selectedModels={selectedModels}

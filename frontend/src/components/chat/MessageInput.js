@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send } from 'lucide-react';
+import { Send, Square } from 'lucide-react';
 import { t } from '../../utils/translations';
 
-const MessageInput = ({ onSend, disabled, language }) => {
+const MessageInput = ({ onSend, onStop, disabled, language }) => {
   const [prompt, setPrompt] = useState('');
   const [variables, setVariables] = useState([]);
   const [variableValues, setVariableValues] = useState({});
@@ -93,14 +93,37 @@ const MessageInput = ({ onSend, disabled, language }) => {
           disabled={disabled}
           rows={1}
         />
-        <button 
-          className="send-btn" 
-          onClick={handleSend} 
-          disabled={!prompt.trim() || disabled}
-          aria-label="Send message"
-        >
-          <Send size={16} />
-        </button>
+        {disabled ? (
+          <button 
+            className="stop-btn" 
+            onClick={onStop} 
+            style={{
+              background: '#f44336',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              width: '32px',
+              height: '32px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+            aria-label="Stop response"
+          >
+            <Square size={14} fill="white" />
+          </button>
+        ) : (
+          <button 
+            className="send-btn" 
+            onClick={handleSend} 
+            disabled={!prompt.trim() || disabled}
+            aria-label="Send message"
+          >
+            <Send size={16} />
+          </button>
+        )}
       </div>
     </div>
   );

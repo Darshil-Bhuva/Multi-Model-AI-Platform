@@ -1,14 +1,24 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import api from '../services/api';
 
 const ChatContext = createContext();
 
 export const ChatProvider = ({ children }) => {
   const [conversations, setConversations] = useState([]);
-  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [activeConversationId, setActiveConversationId] = useState(() => {
+    return localStorage.getItem('activeChatId') || null;
+  });
   const [messages, setMessages] = useState([]);
   const [selectedModels, setSelectedModels] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
+
+  useEffect(() => {
+    if (activeConversationId) {
+      localStorage.setItem('activeChatId', activeConversationId);
+    } else {
+      localStorage.removeItem('activeChatId');
+    }
+  }, [activeConversationId]);
 
   const fetchConversations = useCallback(async () => {
     try {
