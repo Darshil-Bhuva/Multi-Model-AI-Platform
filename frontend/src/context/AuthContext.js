@@ -22,9 +22,8 @@ export const AuthProvider = ({ children }) => {
   const [isSubscribed, setIsSubscribed] = useState(getStoredSubscribed);
 
   // Derived: user has an active plan if isSubscribed is true.
-  // Trialing users have access as long as they are on the 'trialing' plan.
-  // Monthly users MUST have isSubscribed: true.
-  const hasPlan = isSubscribed || (user?.plan === 'trialing');
+  // Both monthly and trialing users MUST have isSubscribed: true to access the chat.
+  const hasPlan = isSubscribed;
 
   // ── Boot: fetch user profile if token exists ────────────────────────────
   useEffect(() => {
@@ -64,11 +63,20 @@ export const AuthProvider = ({ children }) => {
 
   // ── Logout ─────────────────────────────────────────────────────────────
   const handleLogout = () => {
+    // Preserve theme before clearing
+    const theme = localStorage.getItem('theme');
+    const language = localStorage.getItem('language');
+    
     setUser(null);
     setToken(null);
     setIsSubscribed(false);
-    localStorage.removeItem(LS_TOKEN);
-    clearStoredSubscribed();
+    
+    localStorage.clear();
+    
+    // Restore non-sensitive UI preferences
+    if (theme) localStorage.setItem('theme', theme);
+    if (language) localStorage.setItem('language', language);
+    
     window.location.href = '/login';
   };
 

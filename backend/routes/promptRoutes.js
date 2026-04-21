@@ -12,7 +12,7 @@ router.post("/execute", protect, async (req, res) => {
     const user = req.user;
 
     // Check for active subscription
-    const hasPlan = user.isSubscribed || user.plan === 'trialing';
+    const hasPlan = user.isSubscribed;
     if (!hasPlan) {
       return res.status(403).json({
         message: user.plan === 'monthly'
