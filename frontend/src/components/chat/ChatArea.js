@@ -308,7 +308,7 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
                     metrics={msg.metrics}
                     getModelDisplayName={getModelDisplayName}
                     onEvaluate={onEvaluate}
-                    messageId={msg._id}
+                    messageId={msg._id || msg.id}
                   />
                 </>
               ) : (

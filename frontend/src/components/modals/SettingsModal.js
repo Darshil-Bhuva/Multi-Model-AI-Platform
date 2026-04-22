@@ -1,9 +1,24 @@
 import React from 'react';
 import { X as CloseIcon } from 'lucide-react';
 import { t } from '../../utils/translations';
+import api from '../../services/api';
 
-const SettingsModal = ({ isOpen, onClose, onClearHistory, onExportData, theme, setTheme, language, setLanguage }) => {
+const SettingsModal = ({ isOpen, onClose, onClearHistory, onExportData, theme, setTheme, language, setLanguage, isPastDue }) => {
   if (!isOpen) return null;
+
+  const handleDeleteAccount = async () => {
+    if (isPastDue) return;
+    const confirmed = window.confirm(t("Are you sure you want to delete your account? This will immediately cancel your subscription and you will lose all access to your chats. This action cannot be undone.", language));
+    if (!confirmed) return;
+
+    try {
+      await api.delete('/auth/delete-account');
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    } catch (err) {
+      alert(err?.response?.data?.message || 'Failed to delete account.');
+    }
+  };
   
   return (
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1000, position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -63,6 +78,33 @@ const SettingsModal = ({ isOpen, onClose, onClearHistory, onExportData, theme, s
                 onClick={onExportData}
                 style={{ background: 'var(--text-primary)', color: 'var(--bg-primary)', border: 'none', borderRadius: '6px', padding: '8px 16px', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}>
                 {t('Export', language)}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', marginTop: '12px', borderTop: '1px solid var(--border-color)' }}>
+              <div>
+                <div style={{ fontSize: '15px', color: '#cf6679', marginBottom: '4px' }}>{t('Delete Account', language)}</div>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{t('Permanently delete your account and all data.', language)}</div>
+              </div>
+              <button 
+                onClick={handleDeleteAccount}
+                disabled={isPastDue}
+                style={{ 
+                  background: 'transparent', 
+                  color: '#cf6679', 
+                  border: '1px solid #cf6679', 
+                  borderRadius: '6px', 
+                  padding: '8px 16px', 
+                  fontSize: '14px', 
+                  fontWeight: 500, 
+                  cursor: isPastDue ? 'not-allowed' : 'pointer',
+                  opacity: isPastDue ? 0.5 : 1
+                }}
+                onMouseEnter={e => { if(!isPastDue) { e.currentTarget.style.background = '#cf6679'; e.currentTarget.style.color = '#fff'; } }}
+                onMouseLeave={e => { if(!isPastDue) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#cf6679'; } }}
+                title={isPastDue ? "Cannot delete account with past due payment" : ""}
+              >
+                {t('Delete Account', language)}
               </button>
             </div>
           </div>

@@ -28,7 +28,16 @@ const MainLayout = () => {
   const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  const [subDetails, setSubDetails] = useState(null);
   const abortControllerRef = useRef(null);
+
+  useEffect(() => {
+    if (token) {
+      api.get('/subscription/details')
+        .then(res => setSubDetails(res.data))
+        .catch(() => setSubDetails(null));
+    }
+  }, [token]);
 
   useEffect(() => {
     if (token) {
@@ -155,14 +164,14 @@ const MainLayout = () => {
     try {
       const res = await api.post(`/prompt/evaluate/${messageId}`);
       const updatedMessage = res.data;
-      
+
       setMessages(prev => prev.map(msg => {
         if (msg._id === messageId) {
           return { ...msg, metrics: updatedMessage.metrics };
         }
         return msg;
       }));
-      
+
       toast.success('Evaluation generated!');
     } catch (err) {
       console.error('Evaluation error:', err);
@@ -237,7 +246,7 @@ const MainLayout = () => {
 
   return (
     <div className="app-container">
-      <Toaster position="top-right" />
+      <Toaster position="top-right" toastOptions={{ duration: 3000, success: { duration: 1000 }, error: { duration: 2000 } }} />
       <Sidebar
         conversations={conversations}
         activeId={activeConversationId}
@@ -272,15 +281,15 @@ const MainLayout = () => {
           setIsMenuOpen={setIsMenuOpen}
         />
 
-          <ChatArea 
-            messages={messages} 
-            isTyping={isTyping} 
-            onHintClick={handleHintClickGated} 
-            selectedModels={selectedModels}
-            user={user}
-            language={language}
-            onEvaluate={handleEvaluate}
-          />
+        <ChatArea
+          messages={messages}
+          isTyping={isTyping}
+          onHintClick={handleHintClickGated}
+          selectedModels={selectedModels}
+          user={user}
+          language={language}
+          onEvaluate={handleEvaluate}
+        />
 
         {messages.length > 0 && (
           <div className="input-container-wrapper">
@@ -304,6 +313,7 @@ const MainLayout = () => {
         setTheme={setTheme}
         language={language}
         setLanguage={setLanguage}
+        isPastDue={subDetails?.subscriptionStatus === 'past_due' || subDetails?.subscriptionStatus === 'unpaid'}
       />
 
       <SubscriptionModal

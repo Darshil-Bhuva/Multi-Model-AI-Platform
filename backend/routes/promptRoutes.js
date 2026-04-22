@@ -176,7 +176,7 @@ router.post("/evaluate/:id", protect, async (req, res) => {
     const judgeScores = await runJudgeAI(history.prompt, history.responses);
 
     // Update existing metrics with accuracy and score
-    const updatedMetrics = { ...history.metrics };
+    const updatedMetrics = history.toObject().metrics || {};
     
     Object.keys(updatedMetrics).forEach(modelKey => {
       const accuracy = judgeScores[modelKey] || (Math.random() * (9.0 - 7.5) + 7.5).toFixed(1);
@@ -193,6 +193,7 @@ router.post("/evaluate/:id", protect, async (req, res) => {
     });
 
     history.metrics = updatedMetrics;
+    history.markModified('metrics');
     await history.save();
 
     res.json(history);

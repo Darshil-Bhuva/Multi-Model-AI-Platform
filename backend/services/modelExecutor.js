@@ -11,10 +11,11 @@ const executeOnGemini = async (prompt) => {
     }
 
     const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      // `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`,
       {
         contents: [
-          { 
+          {
             parts: [{ text: prompt }],
           },
         ],
@@ -123,8 +124,8 @@ const executeOnOpenRouter = async (prompt, specificModel) => {
       return "OpenRouter API key missing";
     }
 
-    let actualModel = "openrouter/auto"; 
-    
+    let actualModel = "openrouter/auto";
+
     if (specificModel === "openrouter-free") actualModel = "openrouter/auto";
     else if (specificModel === "openrouter-gpt3.5") actualModel = "openai/gpt-3.5-turbo";
     else if (specificModel === "openrouter-nemotron") actualModel = "meta-llama/llama-3.1-70b-instruct";
@@ -166,7 +167,7 @@ const executeOnOpenRouter = async (prompt, specificModel) => {
 };
 
 // ================= JUDGE AI =================
-// This function uses Gemini to evaluate all other responses
+// This function uses Gemini (with Groq fallback) to evaluate all other responses
 export const runJudgeAI = async (originalPrompt, responses) => {
   try {
     const modelEntries = Object.entries(responses);
@@ -185,11 +186,37 @@ export const runJudgeAI = async (originalPrompt, responses) => {
     Return ONLY a JSON object where keys are model names and values are numerical scores. 
     Example: {"gemini": 9.2, "groq": 8.5}`;
 
-    const rawResponse = await executeOnGemini(judgePrompt);
-    
+    let rawResponse = await executeOnGemini(judgePrompt);
+
+    // If Gemini fails, try Groq as a fallback judge
+    if (!rawResponse || rawResponse.includes("Error") || rawResponse.includes("missing")) {
+      console.warn("⚠️ Gemini Judge failed, falling back to Groq...");
+      rawResponse = await executeOnGroq(judgePrompt);
+    }
+
+    // If still fails, try OpenRouter as last resort
+    if (!rawResponse || rawResponse.includes("Error") || rawResponse.includes("missing")) {
+      console.warn("⚠️ Groq Judge failed, falling back to OpenRouter...");
+      rawResponse = await executeOnOpenRouter(judgePrompt, "openrouter-free");
+    }
+
+    if (!rawResponse || rawResponse.includes("Error") || rawResponse.includes("missing")) {
+      return {};
+    }
+
     // Clean up the response to ensure it's valid JSON
-    const jsonString = rawResponse.replace(/```json|```/g, "").trim();
-    return JSON.parse(jsonString);
+    let jsonString = rawResponse;
+    const jsonMatch = rawResponse.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      jsonString = jsonMatch[0];
+    }
+
+    try {
+      return JSON.parse(jsonString);
+    } catch (parseErr) {
+      console.error("❌ Judge JSON Parse Error:", parseErr, "Raw:", rawResponse);
+      return {};
+    }
   } catch (error) {
     console.error("Judge AI Error:", error);
     return {};
@@ -240,14 +267,14 @@ const executeModels = async (prompt, models, skipJudge = false) => {
       const cost = getCost(modelKey);
 
       finalResults[modelKey] = result;
-      finalMetrics[modelKey] = { speed, cost, speedMs }; 
+      finalMetrics[modelKey] = { speed, cost, speedMs };
     })
   );
 
   if (skipJudge) {
     // If skipping judge, just return basic metrics without accuracy/score
     Object.keys(finalMetrics).forEach(modelKey => {
-       delete finalMetrics[modelKey].speedMs;
+      delete finalMetrics[modelKey].speedMs;
     });
     return { responses: finalResults, metrics: finalMetrics };
   }
@@ -259,7 +286,7 @@ const executeModels = async (prompt, models, skipJudge = false) => {
   Object.keys(finalMetrics).forEach(modelKey => {
     const accuracy = judgeScores[modelKey] || (Math.random() * (9.0 - 7.5) + 7.5).toFixed(1);
     const score = getScore(accuracy, finalMetrics[modelKey].speedMs);
-    
+
     finalMetrics[modelKey].accuracy = accuracy;
     finalMetrics[modelKey].score = score;
     delete finalMetrics[modelKey].speedMs; // clean up

@@ -113,6 +113,19 @@ const Header = ({
     }
   };
 
+  const handleDeleteAccount = async () => {
+    const confirmed = window.confirm(t("Are you sure you want to delete your account? This will immediately cancel your subscription and you will lose all access to your chats. This action cannot be undone.", language));
+    if (!confirmed) return;
+
+    try {
+      await api.delete('/auth/delete-account');
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    } catch (err) {
+      alert(err?.response?.data?.message || 'Failed to delete account.');
+    }
+  };
+
   const isCancelPending = subDetails?.cancelAtPeriodEnd === true;
   const isSubscribedEffective = isSubscribed && subDetails?.subscriptionStatus !== 'canceled';
   const planLabel = subDetails?.planName === 'monthly' ? 'Monthly Pro' : (isSubscribedEffective ? 'Pro' : 'No Active Plan');
@@ -120,8 +133,8 @@ const Header = ({
   const statusColor = isCancelPending ? '#ff9800' : (isSubscribed && !isPastDue ? '#4caf50' : '#f44336');
   const statusText = isCancelPending ? 'Cancels Soon'
     : isPastDue ? 'Payment Failed'
-    : isSubscribed && subDetails?.subscriptionStatus !== 'canceled' ? (subDetails?.subscriptionStatus === 'trialing' ? 'Trial' : 'Active')
-      : 'Inactive';
+      : isSubscribed && subDetails?.subscriptionStatus !== 'canceled' ? (subDetails?.subscriptionStatus === 'trialing' ? 'One Day Trial' : 'Active')
+        : 'Inactive';
 
   return (
     <header className="main-header">
@@ -459,7 +472,27 @@ const Header = ({
                   onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                 >
                   <LogOut size={16} />
-                  Log out
+                  {t('Log Out', language)}
+                </div>
+
+                <div
+                  onClick={isPastDue ? null : handleDeleteAccount}
+                  style={{
+                    display: "flex", alignItems: "center", gap: "12px",
+                    padding: "14px 20px",
+                    borderTop: "1px solid var(--border-color)",
+                    cursor: isPastDue ? "not-allowed" : "pointer", 
+                    color: "#f44336",
+                    fontSize: "14px", fontWeight: 500,
+                    transition: "background 0.15s",
+                    opacity: isPastDue ? 0.5 : 1,
+                  }}
+                  onMouseEnter={e => !isPastDue && (e.currentTarget.style.background = "rgba(244,67,54,0.1)")}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                  title={isPastDue ? "Cannot delete account with past due payment" : ""}
+                >
+                  <Trash2 size={16} />
+                  {t('Delete Account', language)}
                 </div>
               </div>
             </React.Fragment>

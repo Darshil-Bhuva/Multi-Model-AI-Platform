@@ -34,7 +34,7 @@ const Signup = ({ onSwitchToLogin }) => {
 
   return (
     <div className="auth-container">
-      <Toaster position="top-right" />
+      <Toaster position="top-right" toastOptions={{ duration: 3000, success: { duration: 1000 }, error: { duration: 2000 } }} />
       <div className="auth-box">
         <h2>Create an Account</h2>
         <p>Join the Multi-Model AI Platform today</p>

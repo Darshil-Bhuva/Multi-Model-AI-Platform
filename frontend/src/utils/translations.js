@@ -35,7 +35,10 @@ export const translations = {
   "Clear History": { hindi: "इतिहास साफ़ करें" },
   "Export data": { hindi: "डेटा निर्यात करें" },
   "Download your conversations in JSON format.": { hindi: "JSON प्रारूप में अपनी बातचीत डाउनलोड करें।" },
-  "Export": { hindi: "निर्यात" }
+  "Export": { hindi: "निर्यात" },
+  "Delete Account": { hindi: "खाता हटाएं" },
+  "Permanently delete your account and all data.": { hindi: "स्थायी रूप से अपना खाता और सभी डेटा हटा दें।" },
+  "Are you sure you want to delete your account? This will immediately cancel your subscription and you will lose all access to your chats. This action cannot be undone.": { hindi: "क्या आप वाकई अपना खाता हटाना चाहते हैं? यह आपकी सदस्यता को तुरंत रद्द कर देगा और आप अपनी चैट तक सभी पहुंच खो देंगे। इस क्रिया को पूर्ववत नहीं किया जा सकता है।" }
 };
 
 export const t = (key, lang) => {

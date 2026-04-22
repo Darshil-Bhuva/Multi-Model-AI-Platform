@@ -36,7 +36,12 @@ export const ChatProvider = ({ children }) => {
       res.data.forEach((item) => {
         formattedMessages.push({ role: "user", content: item.prompt });
         if (item.responses) {
-          formattedMessages.push({ role: "ai-group", responses: item.responses, metrics: item.metrics });
+          formattedMessages.push({ 
+            _id: item._id, 
+            role: "ai-group", 
+            responses: item.responses, 
+            metrics: item.metrics 
+          });
         }
       });
       setMessages(formattedMessages);
