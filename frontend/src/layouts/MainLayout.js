@@ -275,6 +275,7 @@ const MainLayout = () => {
           handleDropdownDelete={handleDropdownDelete}
           handleLogout={handleLogout}
           setIsSettingsModalOpen={setIsSettingsModalOpen}
+          setIsSubscriptionModalOpen={setIsSubscriptionModalOpen}
           isChatMenuOpen={isChatMenuOpen}
           setIsChatMenuOpen={setIsChatMenuOpen}
           isMenuOpen={isMenuOpen}

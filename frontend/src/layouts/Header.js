@@ -37,6 +37,7 @@ const Header = ({
   handleDropdownDelete,
   handleLogout,
   setIsSettingsModalOpen,
+  setIsSubscriptionModalOpen,
   isChatMenuOpen,
   setIsChatMenuOpen,
   isMenuOpen,
@@ -93,16 +94,9 @@ const Header = ({
     }
   };
 
-  const handleSubscribeClick = async () => {
-    setSubscribing(true);
-    try {
-      const res = await api.post('/subscription/create-checkout-session');
-      if (res.data?.url) window.location.href = res.data.url;
-    } catch (err) {
-      alert(err?.response?.data?.message || 'Failed to start subscription.');
-    } finally {
-      setSubscribing(false);
-    }
+  const handleSubscribeClick = () => {
+    setIsSubscriptionModalOpen(true);
+    setIsMenuOpen(false);
   };
 
   const handleBillingPortal = async () => {

@@ -1,25 +1,3 @@
-/**
- * SUBSCRIPTION ROUTES
- * ===================
- * Frontend calls:
- *   GET  /api/subscription/status                — check if current user has active plan
- *   POST /api/subscription/create-checkout-session — create Stripe Checkout session & return URL
- *   POST /api/subscription/webhook                — Stripe webhook (raw body needed — see server.js)
- *
- * YOU NEED TO:
- *   1. npm install stripe  (in /backend)
- *   2. Add these to your .env:
- *        STRIPE_SECRET_KEY=sk_test_...
- *        STRIPE_WEBHOOK_SECRET=whsec_...
- *        STRIPE_MONTHLY_PRICE_ID=price_...   (from Stripe dashboard)
- *        FRONTEND_URL=http://localhost:3000
- *   3. Register route in server.js:
- *        import subscriptionRoutes from './routes/subscriptionRoutes.js';
- *        app.use('/api/subscription', subscriptionRoutes);
- *      AND add raw body parser BEFORE express.json() for webhook:
- *        app.use('/api/subscription/webhook', express.raw({ type: 'application/json' }));
- */
-
 import express from 'express';
 import Stripe from 'stripe';
 import { protect } from '../middleware/authMiddleware.js';
@@ -41,7 +19,13 @@ router.get('/details', protect, async (req, res) => {
       .lean();
 
     if (!sub) {
-      return res.json({ planName: null, subscriptionStatus: 'none', startDateOfPlan: null, endDateOfPlan: null });
+      return res.json({ 
+        planName: null, 
+        subscriptionStatus: 'none', 
+        startDateOfPlan: null, 
+        endDateOfPlan: null,
+        hadPreviousSub: false
+      });
     }
 
     const lastFailedPayment = sub.history && sub.history.length > 0 
@@ -53,6 +37,7 @@ router.get('/details', protect, async (req, res) => {
       subscriptionStatus: sub.subscriptionStatus,
       startDateOfPlan: sub.startDateOfPlan,
       endDateOfPlan: sub.endDateOfPlan,
+      hadPreviousSub: true,
       cancelAtPeriodEnd: sub.subscriptionStatus === 'cancel_at_period_end',
       paymentUrl: (sub.subscriptionStatus === 'past_due' || sub.subscriptionStatus === 'unpaid') ? lastFailedPayment?.receiptUrl : null,
     });
@@ -62,9 +47,6 @@ router.get('/details', protect, async (req, res) => {
 });
 
 // ─── POST /api/subscription/billing-portal ────────────────────────────────────
-// Creates a Stripe Customer Portal session and returns the URL.
-// The portal shows all invoices, payment history, receipts, and lets users
-// update their payment method — all hosted by Stripe.
 router.post('/billing-portal', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
@@ -74,7 +56,7 @@ router.post('/billing-portal', protect, async (req, res) => {
 
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: user.customerId,
-      return_url: `${process.env.FRONTEND_URL}/`,   // back to app after done
+      return_url: `${process.env.FRONTEND_URL}/`,
     });
 
     res.json({ url: portalSession.url });
@@ -85,7 +67,6 @@ router.post('/billing-portal', protect, async (req, res) => {
 });
 
 // ─── POST /api/subscription/cancel ───────────────────────────────────────────
-// Sets cancel_at_period_end = true. User keeps access until period ends.
 router.post('/cancel', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
@@ -102,14 +83,9 @@ router.post('/cancel', protect, async (req, res) => {
       return res.status(400).json({ message: 'Subscription record not found.' });
     }
 
-    // Tell Stripe: cancel at end of period (not immediately)
     await stripe.subscriptions.update(sub.subscriptionId, {
       cancel_at_period_end: true,
     });
-
-    // Mark in DB as pending cancellation (user still has access)
-    // sub.subscriptionStatus = 'cancel_at_period_end';
-    // await sub.save();
 
     res.json({ message: 'Subscription will be canceled at the end of the billing period.' });
   } catch (err) {
@@ -119,7 +95,6 @@ router.post('/cancel', protect, async (req, res) => {
 });
 
 // ─── POST /api/subscription/resume ───────────────────────────────────────────
-// Resumes a subscription that was set to cancel_at_period_end.
 router.post('/resume', protect, async (req, res) => {
   try {
     const sub = await Subscription.findOne({
@@ -131,14 +106,9 @@ router.post('/resume', protect, async (req, res) => {
       return res.status(400).json({ message: 'No pending cancellation found.' });
     }
 
-    // Remove the cancel_at_period_end flag on Stripe
     await stripe.subscriptions.update(sub.subscriptionId, {
       cancel_at_period_end: false,
     });
-
-    // Restore DB status
-    // sub.subscriptionStatus = 'active';
-    // await sub.save();
 
     res.json({ message: 'Subscription resumed successfully.' });
   } catch (err) {
@@ -147,13 +117,11 @@ router.post('/resume', protect, async (req, res) => {
   }
 });
 
-
 // ─── POST /api/subscription/create-checkout-session ──────────────────────────
-// Creates a Stripe Checkout session and returns { url } to redirect the user.
 router.post('/create-checkout-session', protect, async (req, res) => {
   try {
     const user = await db.findById(User, { _id: req.user._id });
-    console.log("user : ", user);
+    
     const existing = await Subscription.findOne({
       userId: user._id,
       subscriptionStatus: { $in: ["trialing", "active", "cancel_at_period_end"] },
@@ -166,29 +134,27 @@ router.post('/create-checkout-session', protect, async (req, res) => {
       return res.status(400).json({ message: "Subscription already active" });
     }
 
-    // Check if user ever had a subscription before (for no-trial logic)
+    // Check if user ever had a subscription record in our DB
     const hadPreviousSub = await Subscription.findOne({ userId: user._id });
 
     let customerId = user.customerId;
 
-    // First time subscribing AND never had a subscription before
-    if (!customerId && !hadPreviousSub) {
-      const customer = await stripe.customers.create({
-        email: user.email,
-        name: user.name,
-        metadata: { userId: user._id.toString() },
-      });
-
-      customerId = customer.id;
-
-      await db.findByIdAndUpdate(User, user._id, { customerId });
-
+    // ELIGIBLE FOR TRIAL: Never had a subscription record in our DB
+    if (!hadPreviousSub) {
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          name: user.name,
+          metadata: { userId: user._id.toString() },
+        });
+        customerId = customer.id;
+        await db.findByIdAndUpdate(User, user._id, { customerId });
+      }
 
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         payment_method_types: ['card'],
         customer: customerId,
-
         line_items: [
           {
             price_data: {
@@ -197,7 +163,7 @@ router.post('/create-checkout-session', protect, async (req, res) => {
                 name: '1-Day Trial - Multi-Model AI Comparison',
                 description: 'Initial setup fee for 24-hour access',
               },
-              unit_amount: 99, // Stripe requires amounts in cents (99 cents)
+              unit_amount: 99, 
             },
             quantity: 1,
           },
@@ -215,16 +181,13 @@ router.post('/create-checkout-session', protect, async (req, res) => {
             userId: user._id.toString(),
           },
         },
-
-        // Where to redirect the user after they complete or cancel the payment
         success_url: `${process.env.FRONTEND_URL}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${process.env.FRONTEND_URL}/`,
       });
       return res.status(200).json({ url: session.url, message: 'subscription created' });
     }
 
-    // user resubscribe (or returning user)
-    // If they have no customerId but had a previous sub, create a customer first
+    // NOT ELIGIBLE FOR TRIAL: Returning user (hadPreviousSub is true)
     if (!customerId) {
         const customer = await stripe.customers.create({
             email: user.email,
@@ -238,19 +201,15 @@ router.post('/create-checkout-session', protect, async (req, res) => {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: customerId,
-
       line_items: [
         {
           price: process.env.STRIPE_MONTHLY_PLAN_PRICE_ID,
           quantity: 1,
         },
       ],
-
       payment_method_collection: "always",
-
       success_url: `${process.env.FRONTEND_URL}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.FRONTEND_URL}/`,
-
       metadata: {
         userId: user._id.toString(),
         type: "subscription",
@@ -268,45 +227,6 @@ router.post('/create-checkout-session', protect, async (req, res) => {
     console.error('Stripe checkout error:', error);
     res.status(500).json({ message: error.message });
   }
-
-  // try {
-  //     const user = await User.findById(req.user._id);
-
-  //     // Re-use existing Stripe customer or create a new one
-  //     let customerId = user.customerId;
-  //     if (!customerId) {
-  //         const customer = await stripe.customers.create({
-  //             email: user.email,
-  //             name: user.name,
-  //             metadata: { userId: user._id.toString() },
-  //         });
-  //         customerId = customer.id;
-  //         user.customerId = customerId;
-  //         await user.save();
-  //     }
-
-  //     const session = await stripe.checkout.sessions.create({
-  //         customer: customerId,
-  //         payment_method_types: ['card'],
-  //         mode: 'subscription',
-  //         line_items: [
-  //             {
-  //                 price: process.env.STRIPE_MONTHLY_PLAN_PRICE_ID,
-  //                 quantity: 1,
-  //             },
-  //         ],
-  // success_url: `${process.env.FRONTEND_URL}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
-  // cancel_url: `${process.env.FRONTEND_URL}/`,
-  //         metadata: { userId: user._id.toString() },
-  //     });
-
-  //     res.json({ url: session.url });
-  // } catch (err) {
-  //     console.error('Stripe checkout error:', err);
-  //     res.status(500).json({ message: err.message });
-  // }
 });
-
-
 
 export default router;

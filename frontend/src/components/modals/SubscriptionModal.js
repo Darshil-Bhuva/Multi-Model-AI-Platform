@@ -11,17 +11,19 @@ const SubscriptionModal = ({ isOpen, onClose }) => {
   const [subDetails, setSubDetails] = useState(null);
 
   React.useEffect(() => {
-    if (isOpen && user?.plan === 'monthly' && !isSubscribed) {
+    if (isOpen) {
       api.get('/subscription/details')
         .then(res => setSubDetails(res.data))
         .catch(err => console.error('Error fetching sub details:', err));
     }
-  }, [isOpen, user, isSubscribed]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const isPastDue = subDetails?.subscriptionStatus === 'past_due' || subDetails?.subscriptionStatus === 'unpaid';
-  const isReturningSubscriber = !!user?.customerId;
+  // Use the hadPreviousSub flag from the API response if available, 
+  // otherwise fallback to customerId (less accurate but better than nothing)
+  const isReturningSubscriber = subDetails ? subDetails.hadPreviousSub : !!user?.customerId;
 
   const PLANS = [
     {
