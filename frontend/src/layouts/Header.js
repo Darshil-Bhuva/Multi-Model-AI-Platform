@@ -10,9 +10,12 @@ import {
   Calendar,
   CheckCircle2,
   AlertCircle,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { t } from '../utils/translations';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 
 // Format a date string nicely
@@ -39,6 +42,7 @@ const Header = ({
   isMenuOpen,
   setIsMenuOpen,
 }) => {
+  const { theme, setTheme } = useTheme();
   const { user, isSubscribed, refreshSubscription } = useAuth();
   const [subDetails, setSubDetails] = useState(null);
   const [canceling, setCanceling] = useState(false);
@@ -151,6 +155,29 @@ const Header = ({
         className="header-actions"
         style={{ display: "flex", alignItems: "center", gap: "16px", marginLeft: "auto" }}
       >
+        {/* ── Theme Toggle ── */}
+        <button
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          className="icon-btn"
+          style={{
+            background: "transparent",
+            border: "none",
+            color: "var(--text-secondary)",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "8px",
+            borderRadius: "8px",
+            transition: "background 0.2s"
+          }}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-tertiary)')}
+          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+        >
+          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+        </button>
+
         {/* ── Chat actions menu ── */}
         <div style={{ position: "relative" }}>
           <button
@@ -305,7 +332,7 @@ const Header = ({
                       <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
                         Start Date
                       </div>
-                      <div style={{ fontSize: "13px", fontWeight: 500 }}>
+                      <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>
                         {fmtDate(subDetails?.startDateOfPlan)}
                       </div>
                     </div>
@@ -315,7 +342,7 @@ const Header = ({
                       <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
                         Next Renewal
                       </div>
-                      <div style={{ fontSize: "13px", fontWeight: 500 }}>
+                      <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>
                         {fmtDate(subDetails?.endDateOfPlan)}
                       </div>
                     </div>

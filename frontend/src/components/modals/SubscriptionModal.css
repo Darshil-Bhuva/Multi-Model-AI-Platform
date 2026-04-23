@@ -78,7 +78,7 @@
   font-size: 26px;
   font-weight: 700;
   margin-bottom: 10px;
-  background: linear-gradient(135deg, #fff 30%, #bb86fc 100%);
+  background: linear-gradient(135deg, var(--text-primary) 30%, #bb86fc 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
