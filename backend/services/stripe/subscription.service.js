@@ -4,7 +4,7 @@ import User from '../../models/user.model.js';
 import db from '../mongodb.service.js';
 
 export const createCheckoutSession = async (user, plan) => {
-  const existing = await Subscription.findOne({
+  const existing = await db.findOne(Subscription, {
     userId: user._id,
     subscriptionStatus: { $in: ["trialing", "active", "cancel_at_period_end"] },
   });
@@ -16,7 +16,7 @@ export const createCheckoutSession = async (user, plan) => {
     throw new Error("Subscription already active");
   }
 
-  const hadPreviousSub = await Subscription.findOne({ userId: user._id });
+  const hadPreviousSub = await db.findOne(Subscription, { userId: user._id });
   let customerId = user.customerId;
 
   if (!hadPreviousSub) {
@@ -91,10 +91,10 @@ export const createCheckoutSession = async (user, plan) => {
 };
 
 export const cancelSubscription = async (userId) => {
-  const sub = await Subscription.findOne({
+  const sub = await db.findOne(Subscription, {
     userId,
     subscriptionStatus: { $in: ['active', 'trialing'] },
-  }).sort({ createdAt: -1 });
+  });
 
   if (!sub || !sub.subscriptionId) {
     throw new Error('Subscription record not found.');
@@ -106,10 +106,10 @@ export const cancelSubscription = async (userId) => {
 };
 
 export const resumeSubscription = async (userId) => {
-  const sub = await Subscription.findOne({
+  const sub = await db.findOne(Subscription, {
     userId,
     subscriptionStatus: 'cancel_at_period_end',
-  }).sort({ createdAt: -1 });
+  });
 
   if (!sub || !sub.subscriptionId) {
     throw new Error('No pending cancellation found.');

@@ -18,6 +18,10 @@ export const handleWebhook = async (req, res) => {
         console.log(`event data of ${event.type} :`, event);
         await webhookService.handleCheckoutSessionCompleted(data);
         break;
+      case "invoice.created":
+        console.log(`event data of ${event.type} :`, event);
+        await webhookService.handleInvoiceCreated(data);
+        break;
       case "invoice.paid":
         console.log(`event data of ${event.type} :`, event);
         await webhookService.handleInvoicePaid(data);

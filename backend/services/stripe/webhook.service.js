@@ -1,6 +1,7 @@
 import stripe from '../../config/stripe.js';
 import User from '../../models/user.model.js';
 import Subscription from '../../models/subscription.model.js';
+import db from '../mongodb.service.js';
 
 export const handleCheckoutSessionCompleted = async (session) => {
   const subscriptionId = session.subscription;
@@ -16,7 +17,8 @@ export const handleCheckoutSessionCompleted = async (session) => {
   });
   const receiptUrl = invoice.hosted_invoice_url;
 
-  await Subscription.findOneAndUpdate(
+  await db.findOneAndUpdate(
+    Subscription,
     { userId },
     {
       userId,
@@ -44,12 +46,30 @@ export const handleCheckoutSessionCompleted = async (session) => {
     { upsert: true }
   );
 
-  await User.findByIdAndUpdate(userId, {
+  await db.findByIdAndUpdate(User, userId, {
     plan: 'monthly',
     isSubscribed: true,
     subscriptionId: subscription.id,
     customerId: subscription.customer,
   });
+};
+
+export const handleInvoiceCreated = async (invoice) => {
+  if (invoice.status === 'draft') {
+    try {
+      console.log(` Step 1: Finalizing draft invoice ${invoice.id}...`);
+      const finalizedInvoice = await stripe.invoices.finalizeInvoice(invoice.id);
+      console.log(` Step 1 Success: Invoice is now ${finalizedInvoice.status}`);
+
+      console.log(` Step 2: Attempting immediate payment for ${finalizedInvoice.id}...`);
+      const paidInvoice = await stripe.invoices.pay(finalizedInvoice.id);
+      console.log(` Step 2 Success: Payment status is now: ${paidInvoice.status}`);
+    } catch (error) {
+      console.error(`❌ Error in manual processing:`, error.message);
+    }
+  } else {
+    console.log(`Invoice ${invoice.id} created with status: ${invoice.status}`);
+  }
 };
 
 export const handleInvoicePaid = async (invoice) => {
@@ -59,7 +79,8 @@ export const handleInvoicePaid = async (invoice) => {
   const isTrialEnd = invoice.billing_reason === "subscription_cycle";
   if (!isTrialEnd) return;
 
-  await Subscription.findOneAndUpdate(
+  await db.findOneAndUpdate(
+    Subscription,
     { userId },
     {
       planName: "monthly",
@@ -82,7 +103,7 @@ export const handleInvoicePaid = async (invoice) => {
     }
   );
 
-  await User.findByIdAndUpdate(userId, {
+  await db.findByIdAndUpdate(User, userId, {
     plan: "monthly",
     isSubscribed: true
   });
@@ -95,7 +116,7 @@ export const handleInvoicePaymentFailed = async (invoice) => {
 
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
-  await Subscription.findOneAndUpdate({ subscriptionId }, {
+  await db.findOneAndUpdate(Subscription, { subscriptionId }, {
     paymentStatus: "failed",
     subscriptionStatus: subscription.status,
     $push: {
@@ -110,7 +131,7 @@ export const handleInvoicePaymentFailed = async (invoice) => {
     }
   });
 
-  await User.findOneAndUpdate({ customerId: invoice.customer }, {
+  await db.findOneAndUpdate(User, { customerId: invoice.customer }, {
     isSubscribed: false
   });
   console.log("Payment failed - access revoked");
@@ -138,9 +159,9 @@ export const handleSubscriptionDeleted = async (subscription) => {
   };
 
   if (userId) {
-    await User.findByIdAndUpdate(userId, update);
+    await db.findByIdAndUpdate(User, userId, update);
   } else if (customerId) {
-    await User.findOneAndUpdate({ customerId }, update);
+    await db.findOneAndUpdate(User, { customerId }, update);
   }
   console.log(`Subscription canceled and user status updated for user: ${userId}`);
 
@@ -151,13 +172,14 @@ export const handleSubscriptionUpdated = async (subscription) => {
   if (!dbSubscription) return;
 
   if (subscription.status === "past_due" || subscription.status === "unpaid") {
-    await User.findOneAndUpdate({ customerId: subscription.customer }, {
+    await db.findOneAndUpdate(User, { customerId: subscription.customer }, {
       isSubscribed: false
     });
   }
 
   if (subscription.cancel_at_period_end) {
-    await Subscription.findOneAndUpdate(
+    await db.findOneAndUpdate(
+      Subscription,
       { subscriptionId: subscription.id },
       {
         subscriptionStatus: "cancel_at_period_end",
@@ -165,7 +187,8 @@ export const handleSubscriptionUpdated = async (subscription) => {
       }
     );
   } else if (dbSubscription.subscriptionStatus === "cancel_at_period_end") {
-    await Subscription.findOneAndUpdate(
+    await db.findOneAndUpdate(
+      Subscription,
       { subscriptionId: subscription.id },
       {
         subscriptionStatus: subscription.status,
@@ -173,7 +196,8 @@ export const handleSubscriptionUpdated = async (subscription) => {
       }
     );
   } else if (subscription.status !== dbSubscription.subscriptionStatus) {
-    await Subscription.findOneAndUpdate(
+    await db.findOneAndUpdate(
+      Subscription,
       { subscriptionId: subscription.id },
       { subscriptionStatus: subscription.status }
     );

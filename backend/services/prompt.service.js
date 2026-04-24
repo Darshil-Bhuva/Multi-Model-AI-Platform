@@ -1,5 +1,6 @@
 import PromptHistory from '../models/PromptHistory.js';
 import executeModels, { runJudgeAI } from './modelExecutor.service.js';
+import db from './mongodb.service.js';
 
 export const executePrompt = async (user, prompt, models, conversationId) => {
   const { responses, metrics } = await executeModels(prompt, models, true);
@@ -28,7 +29,7 @@ export const executePrompt = async (user, prompt, models, conversationId) => {
     }
   }
 
-  const history = await PromptHistory.create(historyData);
+  const history = await db.create(PromptHistory, historyData);
 
   user.checkAndResetUsage();
   user.dailyUsage.messages.count += 1;
@@ -38,7 +39,7 @@ export const executePrompt = async (user, prompt, models, conversationId) => {
 };
 
 export const getConversations = async (userId) => {
-  const conversations = await PromptHistory.aggregate([
+  const conversations = await db.aggregate(PromptHistory, [
     { $match: { userId: userId } },
     { $sort: { createdAt: 1 } },
     {
@@ -64,38 +65,40 @@ export const getConversations = async (userId) => {
 };
 
 export const renameConversation = async (userId, conversationId, title) => {
-  return await PromptHistory.updateMany(
+  return await db.updateMany(
+    PromptHistory,
     { conversationId, userId },
     { $set: { title } }
   );
 };
 
 export const togglePin = async (userId, conversationId, isPinned) => {
-  return await PromptHistory.updateMany(
+  return await db.updateMany(
+    PromptHistory,
     { conversationId, userId },
     { $set: { isPinned } }
   );
 };
 
 export const deleteConversation = async (userId, conversationId) => {
-  return await PromptHistory.deleteMany({ conversationId, userId });
+  return await db.deleteMany(PromptHistory, { conversationId, userId });
 };
 
 export const deleteAllConversations = async (userId) => {
-  return await PromptHistory.deleteMany({ userId });
+  return await db.deleteMany(PromptHistory, { userId });
 };
 
 export const getHistory = async (userId, conversationId) => {
-  return await PromptHistory.find({ conversationId, userId }).sort({ createdAt: 1 });
+  return await db.find(PromptHistory, { conversationId, userId }, { sort: { createdAt: 1 } });
 };
 
 export const evaluateResponse = async (user, historyId) => {
-  const history = await PromptHistory.findById(historyId);
+  const history = await db.findById(PromptHistory, historyId);
   if (!history) throw new Error("Response not found");
   if (history.userId.toString() !== user._id.toString()) throw new Error("Not authorized");
 
   const judgeScores = await runJudgeAI(history.prompt, history.responses);
-  const updatedMetrics = history.toObject().metrics || {};
+  const updatedMetrics = history.metrics || {};
 
   Object.keys(updatedMetrics).forEach(modelKey => {
     const accuracy = judgeScores[modelKey] || (Math.random() * (9.0 - 7.5) + 7.5).toFixed(1);
@@ -108,8 +111,5 @@ export const evaluateResponse = async (user, historyId) => {
     updatedMetrics[modelKey].score = finalScore;
   });
 
-  history.metrics = updatedMetrics;
-  history.markModified('metrics');
-  await history.save();
-  return history;
+  return await db.findByIdAndUpdate(PromptHistory, historyId, { metrics: updatedMetrics });
 };
