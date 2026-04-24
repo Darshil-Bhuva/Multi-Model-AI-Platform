@@ -13,7 +13,10 @@ export const executePrompt = async (req, res) => {
       });
     }
 
+    console.log("Received prompt execution request:", { prompt, models, conversationId });
+
     const history = await promptService.executePrompt(user, prompt, models, conversationId);
+    console.log("Model execution responses:", history);
     res.json(history);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -83,6 +86,7 @@ export const getHistory = async (req, res) => {
 export const evaluateResponse = async (req, res) => {
   try {
     const history = await promptService.evaluateResponse(req.user, req.params.id);
+    console.log("Model evaluation responses:", history);
     res.json(history);
   } catch (error) {
     res.status(500).json({ error: error.message });

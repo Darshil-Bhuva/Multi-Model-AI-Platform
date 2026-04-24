@@ -53,7 +53,7 @@ export const handleCheckoutSessionCompleted = async (session) => {
 };
 
 export const handleInvoicePaid = async (invoice) => {
-  const userId = invoice.subscription_details?.metadata?.userId;
+  const userId = invoice.parent.subscription_details.metadata.userId;
   if (!userId) return;
 
   const isTrialEnd = invoice.billing_reason === "subscription_cycle";
@@ -86,10 +86,11 @@ export const handleInvoicePaid = async (invoice) => {
     plan: "monthly",
     isSubscribed: true
   });
+  console.log("🔥 ₹24.99 paid in subscription cycle");
 };
 
 export const handleInvoicePaymentFailed = async (invoice) => {
-  const subscriptionId = invoice.subscription;
+  const subscriptionId = invoice.parent.subscription_details.subscription;
   if (!subscriptionId) return;
 
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
@@ -112,6 +113,8 @@ export const handleInvoicePaymentFailed = async (invoice) => {
   await User.findOneAndUpdate({ customerId: invoice.customer }, {
     isSubscribed: false
   });
+  console.log("Payment failed - access revoked");
+
 };
 
 export const handleSubscriptionDeleted = async (subscription) => {
@@ -139,6 +142,8 @@ export const handleSubscriptionDeleted = async (subscription) => {
   } else if (customerId) {
     await User.findOneAndUpdate({ customerId }, update);
   }
+  console.log(`Subscription canceled and user status updated for user: ${userId}`);
+
 };
 
 export const handleSubscriptionUpdated = async (subscription) => {
@@ -174,3 +179,134 @@ export const handleSubscriptionUpdated = async (subscription) => {
     );
   }
 };
+
+export const handleCustomerUpdated = async (event) => {
+  const customer = event.data.object;
+  const prev = event.data.previous_attributes;
+
+  const newPm = customer.invoice_settings?.default_payment_method;
+  const oldPm = prev?.invoice_settings?.default_payment_method;
+
+  if (!oldPm) {
+    console.log("❌ no change in payment method");
+    return;
+  }
+  if (!newPm) {
+    console.log("No default PM");
+    return;
+  }
+  console.log("newPm : ", newPm);
+  console.log("oldPm : ", oldPm);
+
+  if (newPm === oldPm) {
+    console.log("No PM change → skipping");
+    return;
+  }
+
+  console.log("🔄 Customer default changed → syncing subscription");
+
+  const subscription = await stripe.subscriptions.list({
+    customer: customer.id,
+    limit: 1,
+    // status: "active" || "trialing",
+  });
+  console.log("subscirption :", subscription)
+  const subscriptionId = subscription.data[0].id;
+  if (subscription.default_payment_method !== newPm) {
+    await stripe.subscriptions.update(subscriptionId, {
+      default_payment_method: newPm,
+    });
+  }
+  console.log("✅ Subscription synced with new default PM");
+};
+
+export const handlePaymentIntentSucceeded = async (paymentIntent) => {
+  const invoiceId = paymentIntent.payment_details?.order_reference;
+
+  if (!invoiceId) {
+    console.log("❌ Not an invoice payment, skipping");
+    return;
+  }
+
+  const customerId = paymentIntent.customer;
+  const newPm = paymentIntent.payment_method;
+
+  console.log("💳 PaymentIntent success PM:", newPm);
+
+  const customer = await stripe.customers.retrieve(customerId, {
+    expand: ["invoice_settings.default_payment_method"],
+  });
+  const oldPm = customer.invoice_settings.default_payment_method?.id;
+
+  console.log("💳 oldPm :-> ", oldPm)
+
+  if (newPm && newPm !== oldPm) {
+    console.log("🔥 New card detected → updating default");
+
+    const pm = await stripe.paymentMethods.retrieve(newPm);
+
+    if (!pm.customer) {
+      await stripe.paymentMethods.attach(newPm, {
+        customer: customerId,
+      });
+    }
+
+    await stripe.customers.update(customerId, {
+      invoice_settings: {
+        default_payment_method: newPm,
+      },
+    });
+
+    const subscriptions = await stripe.subscriptions.list({
+      customer: customerId,
+      limit: 1,
+    });
+
+    if (subscriptions.data.length > 0) {
+      await stripe.subscriptions.update(subscriptions.data[0].id, {
+        default_payment_method: newPm,
+      });
+    }
+
+    console.log("✅ Default payment method updated");
+  }
+};
+
+// export const handlePaymentMethodAttached = async (paymentMethod) => {
+//   const customerId = paymentMethod.data.previous_attributes.customer;
+//   console.log("customerId : ", customerId)
+//   if (!customerId) return;
+//   const paymentMethods = await stripe.paymentMethods.list({
+//       customer: customerId,
+//       type: "card",
+//   });
+//   if (paymentMethods.data.length === 0) {
+//       console.log("⚠️ No payment methods left");
+//       return;
+//   }
+
+//   const newDefaultPM = paymentMethods.data[0].id;
+
+//   console.log("🔄 Switching to backup card:", newDefaultPM);
+
+//   // update customer
+//   await stripe.customers.update(customerId, {
+//       invoice_settings: {
+//           default_payment_method: newDefaultPM,
+//       },
+//   });
+
+//   const subscription = await stripe.subscriptions.list({
+//       customer: customerId,
+//       status: "active",
+//       limit: 1
+//   });
+//   console.log("sub", subscription)
+//   const subscriptionId = subscription.data[0].id;
+//   await stripe.subscriptions.update(subscriptionId, {
+//       default_payment_method: newDefaultPM,
+//   });
+
+//   console.log("✅ Backup card applied");
+// }
+

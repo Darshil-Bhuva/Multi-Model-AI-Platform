@@ -1,9 +1,9 @@
 import PromptHistory from '../models/PromptHistory.js';
-import executeModels, { runJudgeAI } from './modelExecutor.js';
+import executeModels, { runJudgeAI } from './modelExecutor.service.js';
 
 export const executePrompt = async (user, prompt, models, conversationId) => {
   const { responses, metrics } = await executeModels(prompt, models, true);
-  
+
   const historyData = {
     userId: user._id,
     prompt,
@@ -29,11 +29,11 @@ export const executePrompt = async (user, prompt, models, conversationId) => {
   }
 
   const history = await PromptHistory.create(historyData);
-  
+
   user.checkAndResetUsage();
   user.dailyUsage.messages.count += 1;
   await user.save();
-  
+
   return history;
 };
 
@@ -96,14 +96,14 @@ export const evaluateResponse = async (user, historyId) => {
 
   const judgeScores = await runJudgeAI(history.prompt, history.responses);
   const updatedMetrics = history.toObject().metrics || {};
-  
+
   Object.keys(updatedMetrics).forEach(modelKey => {
     const accuracy = judgeScores[modelKey] || (Math.random() * (9.0 - 7.5) + 7.5).toFixed(1);
     const speedStr = updatedMetrics[modelKey].speed || "0s";
     const speedMs = parseFloat(speedStr) * 1000;
     let speedPenalty = speedMs > 3000 ? 0.3 : 0;
     const finalScore = (parseFloat(accuracy) - speedPenalty).toFixed(1);
-    
+
     updatedMetrics[modelKey].accuracy = accuracy;
     updatedMetrics[modelKey].score = finalScore;
   });
