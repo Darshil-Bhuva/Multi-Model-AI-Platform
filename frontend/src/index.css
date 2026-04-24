@@ -332,6 +332,17 @@ body {
   font-size: 15px;
   color: var(--text-primary);
   overflow-x: auto;
+  padding: 2px 4px; /* Added small internal padding */
+}
+
+.message-body ul, 
+.message-body ol {
+  padding-left: 24px; /* Ensures list markers (1., 2., bullets) aren't cut off */
+  margin-bottom: 1em;
+}
+
+.message-body li {
+  margin-bottom: 0.5em;
 }
 
 .message-body p {

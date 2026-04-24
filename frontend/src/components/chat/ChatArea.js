@@ -275,16 +275,15 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
                     }}
                   >
                     {Object.entries(msg.responses || {}).map(([modelKey, content]) => (
-                      <div
-                        key={modelKey}
-                        className="ai-response-column"
-                        style={{
-                          background: "var(--bg-tertiary)",
-                          padding: "12px",
-                          borderRadius: "10px",
-                          border: "1px solid var(--border-color)",
-                        }}
-                      >
+                        <div
+                          key={modelKey}
+                          className="ai-response-column"
+                          style={{
+                            background: "var(--bg-tertiary)",
+                            borderRadius: "10px",
+                            border: "1px solid var(--border-color)",
+                          }}
+                        >
                         <div
                           className="model-header"
                           style={{
