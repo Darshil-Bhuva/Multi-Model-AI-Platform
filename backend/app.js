@@ -18,7 +18,7 @@ app.use(cors({
 app.use(cookieParser());
 
 // Stripe Webhook (Raw body)
-app.use('/api/stripe', stripeRoutes);
+app.use('/api/subscription', stripeRoutes);
 
 // JSON Parsing for other routes
 app.use(express.json());

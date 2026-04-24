@@ -1,6 +1,6 @@
 import stripe from '../../config/stripe.js';
-import Subscription from '../../models/subscripitonModel.js';
-import User from '../../models/User.js';
+import Subscription from '../../models/subscription.model.js';
+import User from '../../models/user.model.js';
 import db from '../mongodb.service.js';
 
 export const createCheckoutSession = async (user, plan) => {

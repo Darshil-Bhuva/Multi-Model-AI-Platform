@@ -1,6 +1,6 @@
 import stripe from '../../config/stripe.js';
-import User from '../../models/User.js';
-import Subscription from '../../models/subscripitonModel.js';
+import User from '../../models/user.model.js';
+import Subscription from '../../models/subscription.model.js';
 
 export const handleCheckoutSessionCompleted = async (session) => {
   const subscriptionId = session.subscription;

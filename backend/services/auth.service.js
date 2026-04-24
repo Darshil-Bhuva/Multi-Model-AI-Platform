@@ -1,4 +1,4 @@
-import User from '../models/User.js';
+import User from '../models/user.model.js';
 import { generateToken } from '../utils/jwt.utils.js';
 import { sendEmail } from './email.service.js';
 
