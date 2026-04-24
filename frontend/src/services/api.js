@@ -20,14 +20,41 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Optional: Interceptor to handle global 401s
+// Interceptor to handle global 401s (Token Expiry)
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response && error.response.status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/login';
+  async (error) => {
+    const originalRequest = error.config;
+
+    // If the error is 401 and the message is "TokenExpired", try to refresh
+    if (error.response && error.response.status === 401 && error.response.data.message === "TokenExpired" && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      try {
+        console.log("🔄 Access token expired. Attempting silent refresh...");
+
+        // We use direct axios here to avoid infinite loops if this call fails
+        const { data } = await axios.post(
+          `${process.env.REACT_APP_API_URL || 'http://localhost:5005/api'}/auth/refresh-token`,
+          {},
+          { withCredentials: true }
+        );
+
+        const newToken = data.token;
+        localStorage.setItem('token', newToken);
+
+        // Update the header for the original request and retry it
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        console.log("✅ Token refreshed successfully. Retrying request...");
+        return api(originalRequest);
+      } catch (refreshError) {
+        console.error("❌ Refresh token failed or expired. Logging out...");
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+        return Promise.reject(refreshError);
+      }
     }
+
     return Promise.reject(error);
   }
 );

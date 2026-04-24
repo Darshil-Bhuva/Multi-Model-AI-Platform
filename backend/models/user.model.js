@@ -26,35 +26,12 @@ const userSchema = new mongoose.Schema({
   isSubscribed: {
     type: Boolean,
     default: false
+  },
+  refreshToken: {
+    type: String,
+    default: null
   }
 });
-
-// Update daily usage
-userSchema.methods.checkAndResetUsage = function () {
-  if (!this.dailyUsage) {
-    this.dailyUsage = {
-      messages: { count: 0, lastReset: Date.now() },
-      images: { count: 0, lastReset: Date.now() }
-    };
-  }
-
-  const now = new Date();
-  const resetInterval = 24 * 60 * 60 * 1000; // 24 hours
-
-  if (this.dailyUsage.messages && now - this.dailyUsage.messages.lastReset > resetInterval) {
-    this.dailyUsage.messages.count = 0;
-    this.dailyUsage.messages.lastReset = now;
-  }
-  if (this.dailyUsage.images && now - this.dailyUsage.images.lastReset > resetInterval) {
-    this.dailyUsage.images.count = 0;
-    this.dailyUsage.images.lastReset = now;
-  }
-};
-
-// Validating password
-userSchema.methods.matchPassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
-};
 
 // Pre-save to hash password
 userSchema.pre("save", async function () {

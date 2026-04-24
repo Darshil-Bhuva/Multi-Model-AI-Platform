@@ -1,4 +1,4 @@
-import jwt from "jsonwebtoken";
+import { verifyAccessToken } from "../utils/jwt.utils.js";
 import User from "../models/user.model.js";
 
 const protect = async (req, res, next) => {
@@ -12,7 +12,7 @@ const protect = async (req, res, next) => {
       token = req.headers.authorization.split(" ")[1];
 
       // Decode token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || "default_secret_key");
+      const decoded = verifyAccessToken(token);
 
       req.user = await User.findById(decoded.id).select("-password");
 
@@ -22,6 +22,9 @@ const protect = async (req, res, next) => {
 
       next();
     } catch (error) {
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).json({ message: "TokenExpired", error: "access_token_expired" });
+      }
       return res.status(401).json({ message: "Not authorized, token failed" });
     }
   }

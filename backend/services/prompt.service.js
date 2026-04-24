@@ -1,4 +1,5 @@
 import PromptHistory from '../models/PromptHistory.js';
+import User from '../models/user.model.js';
 import executeModels, { runJudgeAI } from './modelExecutor.service.js';
 import db from './mongodb.service.js';
 
@@ -31,9 +32,22 @@ export const executePrompt = async (user, prompt, models, conversationId) => {
 
   const history = await db.create(PromptHistory, historyData);
 
-  user.checkAndResetUsage();
-  user.dailyUsage.messages.count += 1;
-  await user.save();
+  // Manual usage reset logic
+  const now = new Date();
+  const resetInterval = 24 * 60 * 60 * 1000;
+  let updatedUsage = user.dailyUsage ? { ...user.dailyUsage } : {
+    messages: { count: 0, lastReset: now },
+    images: { count: 0, lastReset: now }
+  };
+
+  if (updatedUsage.messages && now - new Date(updatedUsage.messages.lastReset) > resetInterval) {
+    updatedUsage.messages.count = 0;
+    updatedUsage.messages.lastReset = now;
+  }
+  
+  updatedUsage.messages.count += 1;
+
+  await db.findByIdAndUpdate(User, user._id, { dailyUsage: updatedUsage });
 
   return history;
 };
