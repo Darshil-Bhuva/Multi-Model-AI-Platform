@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Square } from 'lucide-react';
-import { t } from '../../utils/translations';
 
-const MessageInput = ({ onSend, onStop, disabled, language }) => {
+const MessageInput = ({ onSend, onStop, disabled }) => {
   const [prompt, setPrompt] = useState('');
   const [variables, setVariables] = useState([]);
   const [variableValues, setVariableValues] = useState({});
@@ -86,7 +85,7 @@ const MessageInput = ({ onSend, onStop, disabled, language }) => {
       <div className="input-box">
         <textarea
           ref={textareaRef}
-          placeholder={t('Ask anything...', language)}
+          placeholder="Ask anything..."
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={handleKeyDown}

@@ -21,7 +21,7 @@ const MainLayout = () => {
     isTyping, setIsTyping,
     createNewChat
   } = useChat();
-  const { theme, setTheme, language, setLanguage } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 768);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -262,12 +262,10 @@ const MainLayout = () => {
         selectedModels={selectedModels}
         onModelSelect={handleModelToggle}
         onOpenSettings={() => setIsSettingsModalOpen(true)}
-        language={language}
       />
 
       <main className="main-content">
         <Header
-          language={language}
           conversations={conversations}
           activeConversationId={activeConversationId}
           createNewChat={createNewChat}
@@ -288,7 +286,6 @@ const MainLayout = () => {
           onHintClick={handleHintClickGated}
           selectedModels={selectedModels}
           user={user}
-          language={language}
           onEvaluate={handleEvaluate}
         />
 
@@ -298,7 +295,6 @@ const MainLayout = () => {
               onSend={handleSendMessage}
               onStop={handleStopResponse}
               disabled={isTyping}
-              language={language}
               selectedModels={selectedModels}
             />
           </div>
@@ -312,8 +308,6 @@ const MainLayout = () => {
         onExportData={handleExportData}
         theme={theme}
         setTheme={setTheme}
-        language={language}
-        setLanguage={setLanguage}
         isPastDue={subDetails?.subscriptionStatus === 'past_due' || subDetails?.subscriptionStatus === 'unpaid'}
       />
 

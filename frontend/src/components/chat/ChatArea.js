@@ -3,7 +3,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Bot, User, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import MessageInput from './MessageInput';
-import { t } from '../../utils/translations';
 
 const CollapsibleMessage = ({ content, maxLength = 200 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -159,7 +158,7 @@ const CollapsibleEvaluationTable = ({ metrics, getModelDisplayName, onEvaluate, 
   );
 };
 
-const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, language, onEvaluate }) => {
+const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, onEvaluate }) => {
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -192,11 +191,11 @@ const ChatArea = ({ messages, isTyping, onHintClick, selectedModels, user, langu
       <div className="empty-state-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', paddingBottom: '10vh' }}>
         <h2 className="gemini-greeting" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <img src="/assets/platform-logo.png" alt="Logo" style={{ width: 28, height: 28, borderRadius: '4px' }} />
-          {t('Hi', language)} {user?.name ? user.name.split(' ')[0] : 'User'}
+          Hi {user?.name ? user.name.split(' ')[0] : 'User'}
         </h2>
-        <h1 className="gemini-title" style={{ fontSize: '36px', marginBottom: '32px' }}>{t('Where should we start?', language)}</h1>
+        <h1 className="gemini-title" style={{ fontSize: '36px', marginBottom: '32px' }}>Where should we start?</h1>
         <div className="embedded-input-wrapper" style={{ width: '100%', maxWidth: '800px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <MessageInput onSend={onHintClick} disabled={isTyping} language={language} selectedModels={selectedModels} />
+          <MessageInput onSend={onHintClick} disabled={isTyping} selectedModels={selectedModels} />
           {selectedModels && selectedModels.length === 0 && (
             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '13px', marginTop: '12px' }}>
               Please select models that you want to compare. Default selection is OpenRouter model.

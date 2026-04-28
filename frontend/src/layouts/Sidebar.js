@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Plus, MessageSquare, Search, Trash2, Edit2, Check, X, LogOut, Settings, HelpCircle, ChevronDown, ChevronRight, Box, Pin } from 'lucide-react';
-import { t } from '../utils/translations';
 
-const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRename, onDelete, onLogout, selectedModels, onModelSelect, onOpenSettings, language }) => {
+const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRename, onDelete, onLogout, selectedModels, onModelSelect, onOpenSettings }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
@@ -34,12 +33,12 @@ const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRenam
       <div className="sidebar-header" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '0 4px' }}>
           <img src="/assets/platform-logo.png" className="platform-logo-img" alt="Platform Logo" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover' }} />
-          <span style={{ fontWeight: 600, fontSize: '15px' }}>{t('Multi-Model AI Platform', language)}</span>
+          <span style={{ fontWeight: 600, fontSize: '15px' }}>Multi-Model AI Platform</span>
         </div>
 
         <button className="new-chat-btn" onClick={onNewChat} aria-label="New Chat">
           <Plus size={16} />
-          {t('New Chat', language)}
+          New Chat
         </button>
       </div>
 
@@ -49,7 +48,7 @@ const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRenam
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
           onClick={() => setIsOpenRouterExpanded(!isOpenRouterExpanded)}
         >
-          {t('Model Selector', language)}
+          Model Selector
           {isOpenRouterExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </div>
 
@@ -75,7 +74,7 @@ const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRenam
             </div>
             <div className={`model-sidebar-item ${selectedModels.includes('openrouter-free') ? 'active' : ''}`} onClick={() => onModelSelect('openrouter-free')} style={{ display: 'flex', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <img src="/assets/openrouter-logo.png" className="sidebar-model-icon" alt="OpenRouter" style={{ width: 14, height: 14, borderRadius: '4px', objectFit: 'contain' }} /> {t('OpenRouter', language)}
+                <img src="/assets/openrouter-logo.png" className="sidebar-model-icon" alt="OpenRouter" style={{ width: 14, height: 14, borderRadius: '4px', objectFit: 'contain' }} /> OpenRouter
               </div>
               {selectedModels.includes('openrouter-free') && <Check size={14} />}
             </div>
@@ -111,17 +110,17 @@ const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRenam
         <Search size={14} className="search-icon" style={{ top: '11px', left: '26px' }} />
         <input
           type="text"
-          placeholder={t('Search chats...', language)}
+          placeholder="Search chats..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
       </div>
 
-      <div className="sidebar-section-title" style={{ padding: '0 16px', marginTop: '8px' }}>{t('Chat History', language)}</div>
+      <div className="sidebar-section-title" style={{ padding: '0 16px', marginTop: '8px' }}>Chat History</div>
       <div className="conversations-list" style={{ paddingTop: '8px', paddingBottom: '24px' }}>
         {filteredConversations.length === 0 ? (
           <div style={{ padding: '16px', color: 'var(--text-secondary)', fontSize: '12px', textAlign: 'center' }}>
-            {searchQuery ? t('No chats found', language) : t('No previous chats', language)}
+            {searchQuery ? 'No chats found' : 'No previous chats'}
           </div>
         ) : (
           filteredConversations.map((chat) => (
@@ -157,7 +156,7 @@ const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRenam
               ) : (
                 <>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', overflow: 'hidden', flex: 1 }}>
-                    <span className="conversation-title">{chat.title || t('New Chat', language)}</span>
+                    <span className="conversation-title">{chat.title || 'New Chat'}</span>
                     {chat.updatedAt && (
                       <span style={{ fontSize: '10px', color: 'var(--text-secondary)', fontWeight: 500 }}>
                         {new Date(chat.updatedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })} · {new Date(chat.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -181,11 +180,11 @@ const Sidebar = ({ conversations, activeId, onSelect, onNewChat, isOpen, onRenam
 
       <div style={{ padding: '16px', borderTop: '1px solid var(--border-color)', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
         <button className="sidebar-bottom-action" onClick={onOpenSettings} style={{ color: "var(--text-primary)", }}>
-          <Settings size={16} /> {t('Settings', language)}
+          <Settings size={16} /> Settings
         </button>
         <button className="sidebar-bottom-action" onClick={onLogout} onMouseEnter={e => e.currentTarget.style.background = "#dc2626"}
           onMouseLeave={e => e.currentTarget.style.background = "transparent"} style={{ color: "var(--text-primary)", }}>
-          <LogOut size={16} /> {t('Log Out', language)}
+          <LogOut size={16} /> Log Out
         </button>
       </div>
     </aside>

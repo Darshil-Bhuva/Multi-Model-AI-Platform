@@ -13,7 +13,6 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { t } from '../utils/translations';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
@@ -29,7 +28,6 @@ const fmtDate = (dateStr) => {
 };
 
 const Header = ({
-  language,
   conversations,
   activeConversationId,
   createNewChat,
@@ -112,7 +110,7 @@ const Header = ({
   };
 
   const handleDeleteAccount = async () => {
-    const confirmed = window.confirm(t("Are you sure you want to delete your account? This will immediately cancel your subscription and you will lose all access to your chats. This action cannot be undone.", language));
+    const confirmed = window.confirm("Are you sure you want to delete your account? This will immediately cancel your subscription and you will lose all access to your chats. This action cannot be undone.");
     if (!confirmed) return;
 
     try {
@@ -140,7 +138,7 @@ const Header = ({
         <button
           className="mobile-menu-btn"
           onClick={() => createNewChat()}
-          title={t('New Chat', language)}
+          title="New Chat"
         >
           <MoreHorizontal size={20} />
         </button>
@@ -200,12 +198,12 @@ const Header = ({
                 <button className="dropdown-item" onClick={handlePinChat}>
                   <Pin size={16} />{" "}
                   {conversations.find((c) => c.id === activeConversationId)?.isPinned
-                    ? t('Unpin chat', language)
-                    : t('Pin chat', language)}
+                    ? 'Unpin chat'
+                    : 'Pin chat'}
                 </button>
                 <hr style={{ border: "none", borderBottom: "1px solid var(--border-color)", margin: "4px 0" }} />
                 <button onClick={handleDropdownDelete} className="dropdown-item danger">
-                  <Trash2 size={16} /> {t('Delete Chat', language)}
+                  <Trash2 size={16} /> Delete Chat
                 </button>
               </div>
             </React.Fragment>
@@ -493,7 +491,7 @@ const Header = ({
                   onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                 >
                   <LogOut size={16} />
-                  {t('Log Out', language)}
+                  Log Out
                 </div>
 
                 <div
@@ -513,7 +511,7 @@ const Header = ({
                   title={isPastDue ? "Cannot delete account with past due payment" : ""}
                 >
                   <Trash2 size={16} />
-                  {t('Delete Account', language)}
+                  Delete Account
                 </div>
               </div>
             </React.Fragment>
