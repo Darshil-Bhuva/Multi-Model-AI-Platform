@@ -19,13 +19,14 @@
   --bg-secondary: #f4f4f4;
   --bg-tertiary: #eaeaea;
   --text-primary: #121212;
-  --text-secondary: #5f6368;
+  --text-secondary: #2d2d2d;
   --accent-color: #6200ee;
   --accent-hover: #3700b3;
-  --border-color: #e0e0e0;
+  --border-color: #cccccc;
   --message-user: #f0f0f0;
   --message-ai: transparent;
   --input-bg: rgba(245, 245, 245, 1);
   --error-color: #b00020;
   --sidebar-bg: #f4f4f4;
 }
+

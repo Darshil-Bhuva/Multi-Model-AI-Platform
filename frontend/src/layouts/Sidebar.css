@@ -112,6 +112,11 @@
   transition: border-color 0.2s;
 }
 
+.sidebar-search input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+
 .sidebar-search input:focus {
   border-color: var(--accent-color);
 }
@@ -185,6 +190,7 @@
   gap: 12px;
   padding: 10px 12px;
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
   border-radius: 8px;
